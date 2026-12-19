@@ -1,5 +1,5 @@
 /* 缴费登记 PWA · 离线缓存 */
-const CACHE = 'jiaofei-v3';
+const CACHE = 'jiaofei-v4';
 const ASSETS = [
   './index.html',
   './manifest.json',
@@ -38,9 +38,10 @@ self.addEventListener('fetch', (e) => {
   const url = new URL(req.url);
   if (url.protocol !== 'http:' && url.protocol !== 'https:') return;
 
+  // 页面导航：永远先取网络最新版（绕过 HTTP 缓存），断网再回落缓存
   if (req.mode === 'navigate') {
     e.respondWith(
-      fetch(req)
+      fetch(req, { cache: 'no-store' })
         .then((r) => {
           if (r && r.ok) {
             const cp = r.clone();
