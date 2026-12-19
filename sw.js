@@ -1,5 +1,5 @@
 /* 缴费登记 PWA · 离线缓存 */
-const CACHE = 'jiaofei-v2';
+const CACHE = 'jiaofei-v3';
 const ASSETS = [
   './index.html',
   './manifest.json',
@@ -12,9 +12,15 @@ const ASSETS = [
 self.addEventListener('install', (e) => {
   self.skipWaiting();
   e.waitUntil(
-    caches.open(CACHE).then((c) =>
-      Promise.all(ASSETS.map((u) => c.add(new Request(u, { cache: 'reload' })).catch(() => {})))
-    )
+    caches.open(CACHE).then(async (c) => {
+      for (const u of ASSETS) {
+        try {
+          const r = await fetch(new Request(u, { cache: 'reload' }));
+          // 只缓存真实可用的响应，避免把 404 缓存进去
+          if (r && (r.ok || r.type === 'opaque')) await c.put(u, r.clone());
+        } catch (err) {}
+      }
+    })
   );
 });
 
@@ -36,8 +42,10 @@ self.addEventListener('fetch', (e) => {
     e.respondWith(
       fetch(req)
         .then((r) => {
-          const cp = r.clone();
-          caches.open(CACHE).then((c) => c.put('./index.html', cp)).catch(() => {});
+          if (r && r.ok) {
+            const cp = r.clone();
+            caches.open(CACHE).then((c) => c.put('./index.html', cp)).catch(() => {});
+          }
           return r;
         })
         .catch(() => caches.match('./index.html').then((m) => m || caches.match(req)))
@@ -47,7 +55,7 @@ self.addEventListener('fetch', (e) => {
 
   e.respondWith(
     caches.match(req, { ignoreSearch: true }).then((hit) => {
-      if (hit) return hit;
+      if (hit && (hit.ok || hit.type === 'opaque')) return hit;
       return fetch(req)
         .then((r) => {
           if (r && (r.ok || r.type === 'opaque')) {
