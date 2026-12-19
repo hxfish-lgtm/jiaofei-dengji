@@ -120,7 +120,7 @@ header h1{font-size:19px;margin:0}
     <p style="font-size:12px;color:var(--mu);line-height:1.6;margin:12px 0 0">导入：把你表里的表头和格式当成导出模板（可以只有表头，也可以自动读出表里的记录），数据只存在这台设备。<br>导出：套模板生成新文件，原文件不会被改动。</p>
     <div class="g" style="margin-top:18px">
       <div class="gt">关于</div>
-      <div class="f"><label>当前版本</label><span id="verText" style="margin-left:auto;color:var(--mu);font-size:13px">v3.4</span></div>
+      <div class="f"><label>当前版本</label><span id="verText" style="margin-left:auto;color:var(--mu);font-size:13px">v3.5</span></div>
       <div class="f"><label>检查更新</label><button class="tb" id="reloadBtn">刷新到最新版</button></div>
     </div>
     <p style="font-size:12px;color:var(--mu);line-height:1.6;margin:8px 0 0">桌面图标没有刷新按钮，遇到页面异常或出新版时，点这里重载。记录全在本机，刷新不会丢。</p>
@@ -131,7 +131,7 @@ header h1{font-size:19px;margin:0}
 <div class="toast" id="toast"></div>
 <script src="jszip.min.js?v=2"></script>
 <script>
-var APP_VER='v3.4';
+var APP_VER='v3.5';
 var LS_R='tf_records_v1',LS_T='tf_template_v1';
 var state={records:[],template:null,search:'',editing:null,sy:new Date().getFullYear(),sm:new Date().getMonth()+1};
 var OPT={gender:['男','女'],adultChild:['成人','儿童'],courseType:['私教课','班课'],status:['老生','新生'],sport:['羽毛球','网球'],method:['微信','支付宝','现金','银行卡','其他'],channel:['转介绍','美团','大众点评','抖音','其他']};
@@ -201,20 +201,15 @@ function parseZip(zip){
   return g('xl/_rels/workbook.xml.rels').then(function(rx){
    var path='xl/worksheets/sheet1.xml';
    if(rx&&rid){var rels=xmlDoc(rx);var list=rels.getElementsByTagName('Relationship');for(var i=0;i<list.length;i++){if(list[i].getAttribute('Id')===rid){var t=list[i].getAttribute('Target')||'';path=t.charAt(0)==='/'?t.slice(1):(t.indexOf('xl/')===0?t:'xl/'+t);break}}}
-   return Promise.all([g(path),g('xl/sharedStrings.xml'),g('xl/styles.xml')]).then(function(rs){
+   return Promise.all([g(path),g('xl/sharedStrings.xml')]).then(function(rs){
     var sx=rs[0];if(!sx)throw new Error('找不到工作表');
     var shared=[];if(rs[1]){var ss=xmlDoc(rs[1]);var sis=ss.getElementsByTagName('si');for(var i=0;i<sis.length;i++){var ts=sis[i].getElementsByTagName('t');var tx='';for(var j=0;j<ts.length;j++)tx+=ts[j].textContent;shared.push(tx)}}
-    var ds={};
-    if(rs[2]){var st=xmlDoc(rs[2]);var cf={};var nf=st.getElementsByTagName('numFmt');for(var i=0;i<nf.length;i++)cf[nf[i].getAttribute('numFmtId')]=nf[i].getAttribute('formatCode')||'';
-     var built={14:1,15:1,16:1,17:1,18:1,19:1,20:1,21:1,22:1,27:1,30:1,36:1,45:1,46:1,47:1,50:1,57:1};
-     var xfs=st.getElementsByTagName('cellXfs')[0];
-     if(xfs){var list2=xfs.getElementsByTagName('xf');for(var k=0;k<list2.length;k++){var id=Number(list2[k].getAttribute('numFmtId')||0);var isD=!!built[id];if(!isD&&cf[id]){isD=/[yd]|h:m/.test(String(cf[id]).toLowerCase())}ds[k]=isD}}}
     var sheet=xmlDoc(sx);var rowEls=sheet.getElementsByTagName('row');
     var cellText=function(c){var tp=c.getAttribute('t')||'n';if(tp==='s'){var v=c.getElementsByTagName('v')[0];return shared[Number(v?v.textContent:-1)]||''}if(tp==='inlineStr'){var ts=c.getElementsByTagName('t');var tx='';for(var i=0;i<ts.length;i++)tx+=ts[i].textContent;return tx}var vv=c.getElementsByTagName('v')[0];return vv?vv.textContent:''};
     var header=[];
     if(rowEls.length){var cs0=rowEls[0].getElementsByTagName('c');for(var i=0;i<cs0.length;i++)header[colIndex(cs0[i].getAttribute('r'))]=cellText(cs0[i]);for(var i=0;i<header.length;i++)if(header[i]==null)header[i]=''}
     var rows=[];
-    for(var r=1;r<rowEls.length;r++){var cs=rowEls[r].getElementsByTagName('c');var vals=[];for(var c=0;c<cs.length;c++){var idx=colIndex(cs[c].getAttribute('r'));var sid=cs[c].getAttribute('s');var tp=cs[c].getAttribute('t')||'n';var raw=cellText(cs[c]);var isNum=tp==='n'&&raw!=='';var isD=sid!=null&&ds[sid];vals[idx]=isD&&isNum?{text:serialToIso(Number(raw)||0),date:1}:{text:raw,number:isNum}}for(var i=0;i<vals.length;i++)if(!vals[i])vals[i]={text:''};rows.push(vals)}
+    for(var r=1;r<rowEls.length;r++){var cs=rowEls[r].getElementsByTagName('c');var vals=[];for(var c=0;c<cs.length;c++){var idx=colIndex(cs[c].getAttribute('r'));var tp=cs[c].getAttribute('t')||'n';var raw=cellText(cs[c]);var isNum=tp==='n'&&raw!=='';vals[idx]={text:raw,number:isNum}}for(var i=0;i<vals.length;i++)if(!vals[i])vals[i]={text:''};rows.push(vals)}
     return {header:header,rows:rows,sheetPath:path,zip:zip}
    })
   })
@@ -239,12 +234,14 @@ function parseDate(s){
  var d5=new Date(s);if(!isNaN(d5))return d5;
  return null
 }
+// 金额只按数值读；只有当列是「缴费日期」且值是 Excel 序列号时才转日期
+function dateFromCell(c){if(!c)return null;var t=String(c.text||'').trim();if(!t)return null;if(c.number){var n=parseFloat(t);if(n>20000&&n<80000)return parseDate(serialToIso(n))}return parseDate(t)}
 function recordsFrom(p){var map=layoutOf(p.header);var out=[];var bad=0;
  p.rows.forEach(function(row,idx){var v=function(f){var i=map[f];if(i==null||!row[i])return '';return String(row[i].text||'').trim()};
-  var nm=v('name'),dt=v('date'),fe=v('fee');
+  var nm=v('name'),fe=v('fee');
   // 姓名和金额都空 → 当空行跳过（只填了日期也不算一条记录）
   if(!nm&&!fe)return;
-  var d=parseDate(dt);if(!d){d=new Date();bad++}
+  var d=dateFromCell(map.date==null?null:row[map.date]);if(!d){d=new Date();bad++}
   out.push({id:uid(),serial:toNum(v('serial'))||idx+1,studentName:nm,gender:OPT.gender.indexOf(v('gender'))>=0?v('gender'):'男',feeAmount:toNum(v('fee')),lessonCount:toNum(v('lessons')),adultChild:OPT.adultChild.indexOf(v('adultChild'))>=0?v('adultChild'):'儿童',courseType:OPT.courseType.indexOf(v('courseType'))>=0?v('courseType'):'班课',status:OPT.status.indexOf(v('status'))>=0?v('status'):'新生',paymentDate:d.toISOString(),paymentMethod:v('method'),sport:OPT.sport.indexOf(v('sport'))>=0?v('sport'):'羽毛球',campus:v('campus'),channel:v('channel'),notes:v('notes'),refundAmount:toNum(v('refund'))})
  });out.badDate=bad;return out}
 
