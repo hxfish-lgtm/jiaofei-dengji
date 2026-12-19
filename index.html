@@ -114,13 +114,15 @@ header h1{font-size:19px;margin:0}
       <div class="f"><label>导入 Excel 当模板</label><button class="tb" id="importBtn">选择 xlsx</button></div>
       <div class="f"><label>导出 Excel</label><button class="tb" id="exportXlsxBtn">导出</button></div>
       <div class="f"><label>导出 CSV</label><button class="tb" id="exportCsvBtn">导出</button></div>
+      <div class="f"><label>自动备份</label><span id="bakState" style="margin-left:auto;color:var(--mu);font-size:12px">暂无备份</span></div>
+      <div class="f"><label>备份文件</label><button class="tb" id="bakDlBtn">保存到文件</button></div>
       <div class="f"><label>当前模板</label><span id="templateState" style="margin-left:auto;color:var(--mu);font-size:13px">未导入</span></div>
       <div class="f hide" id="clearTplRow"><label>解除导出模板</label><button class="tb" style="color:var(--dg)" id="clearTplBtn">解除</button></div>
     </div>
-    <p style="font-size:12px;color:var(--mu);line-height:1.6;margin:12px 0 0">导入：把你表里的表头和格式当成导出模板（可以只有表头，也可以自动读出表里的记录），数据只存在这台设备。<br>导出：套模板生成新文件，原文件不会被改动。</p>
+    <p style="font-size:12px;color:var(--mu);line-height:1.6;margin:12px 0 0">导入：把你表里的表头和格式当成导出模板（可以只有表头，也可以自动读出表里的记录），数据只存在这台设备。<br>自动备份：每次保存或导入后，本机自动重新生成一份 xlsx 快照，点“保存到文件”就能把它存到“文件”App。<br>导出：套模板生成新文件，原文件不会被改动。</p>
     <div class="g" style="margin-top:18px">
       <div class="gt">关于</div>
-      <div class="f"><label>当前版本</label><span id="verText" style="margin-left:auto;color:var(--mu);font-size:13px">v3.5</span></div>
+      <div class="f"><label>当前版本</label><span id="verText" style="margin-left:auto;color:var(--mu);font-size:13px">v3.6</span></div>
       <div class="f"><label>检查更新</label><button class="tb" id="reloadBtn">刷新到最新版</button></div>
     </div>
     <p style="font-size:12px;color:var(--mu);line-height:1.6;margin:8px 0 0">桌面图标没有刷新按钮，遇到页面异常或出新版时，点这里重载。记录全在本机，刷新不会丢。</p>
@@ -131,7 +133,7 @@ header h1{font-size:19px;margin:0}
 <div class="toast" id="toast"></div>
 <script src="jszip.min.js?v=2"></script>
 <script>
-var APP_VER='v3.5';
+var APP_VER='v3.6';
 var LS_R='tf_records_v1',LS_T='tf_template_v1';
 var state={records:[],template:null,search:'',editing:null,sy:new Date().getFullYear(),sm:new Date().getMonth()+1};
 var OPT={gender:['男','女'],adultChild:['成人','儿童'],courseType:['私教课','班课'],status:['老生','新生'],sport:['羽毛球','网球'],method:['微信','支付宝','现金','银行卡','其他'],channel:['转介绍','美团','大众点评','抖音','其他']};
@@ -147,7 +149,7 @@ function toNum(v){var s=String(v==null?'':v).replace(/[\s,\u00a0]/g,'');s=s.repl
 function needZip(cb){if(window.JSZip){cb();return}var s=document.createElement('script');s.src='https://fastly.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js';s.onload=function(){cb()};s.onerror=function(){toast('xlsx 组件没加载成功，请联网刷新页面后再试')};document.head.appendChild(s)}
 
 function load(){try{var r=localStorage.getItem(LS_R);state.records=r?JSON.parse(r):[]}catch(e){state.records=[]}try{var t=localStorage.getItem(LS_T);state.template=t?JSON.parse(t):null}catch(e){state.template=null}}
-function save(){try{localStorage.setItem(LS_R,JSON.stringify(state.records))}catch(e){toast('本机缓存写入失败，空间可能不足')}}
+function save(){try{localStorage.setItem(LS_R,JSON.stringify(state.records))}catch(e){toast('本机缓存写入失败，空间可能不足')}autoBackup()}
 function saveTpl(name,b64){state.template={name:name,b64:b64};try{localStorage.setItem(LS_T,JSON.stringify(state.template))}catch(e){toast('模板太大存不下，仅本次有效')}}
 
 function sorted(){var l=state.records.slice();l.sort(function(a,b){var d=new Date(b.paymentDate)-new Date(a.paymentDate);return d!==0?d:(b.serial||0)-(a.serial||0)});return l}
@@ -200,7 +202,7 @@ function parseZip(zip){
   var wb=xmlDoc(wx);var sheetEl=wb.getElementsByTagName('sheet')[0];var rid=sheetEl.getAttribute('r:id')||sheetEl.getAttribute('id');
   return g('xl/_rels/workbook.xml.rels').then(function(rx){
    var path='xl/worksheets/sheet1.xml';
-   if(rx&&rid){var rels=xmlDoc(rx);var list=rels.getElementsByTagName('Relationship');for(var i=0;i<list.length;i++){if(list[i].getAttribute('Id')===rid){var t=list[i].getAttribute('Target')||'';path=t.charAt(0)==='/'?t.slice(1):(t.indexOf('xl/')===0?t:'xl/'+t);break}}}
+   if(rx&&rid){var rels=xmlDoc(rx);var list=rels.getElementsByTagName('Relationship');for(var i=0;i<list.length;i++){if(list[i].getAttribute('Id')===rid){var t=list[i].getAttribute('Target')||'';path=t.charAt(0)==='/'?t.slice(1):(t.indexOf('xl/')===0?t:t&&t.indexOf('worksheets')===0?'xl/'+t:'xl/'+t);break}}}
    return Promise.all([g(path),g('xl/sharedStrings.xml')]).then(function(rs){
     var sx=rs[0];if(!sx)throw new Error('找不到工作表');
     var shared=[];if(rs[1]){var ss=xmlDoc(rs[1]);var sis=ss.getElementsByTagName('si');for(var i=0;i<sis.length;i++){var ts=sis[i].getElementsByTagName('t');var tx='';for(var j=0;j<ts.length;j++)tx+=ts[j].textContent;shared.push(tx)}}
@@ -234,7 +236,6 @@ function parseDate(s){
  var d5=new Date(s);if(!isNaN(d5))return d5;
  return null
 }
-// 金额只按数值读；只有当列是「缴费日期」且值是 Excel 序列号时才转日期
 function dateFromCell(c){if(!c)return null;var t=String(c.text||'').trim();if(!t)return null;if(c.number){var n=parseFloat(t);if(n>20000&&n<80000)return parseDate(serialToIso(n))}return parseDate(t)}
 function recordsFrom(p){var map=layoutOf(p.header);var out=[];var bad=0;
  p.rows.forEach(function(row,idx){var v=function(f){var i=map[f];if(i==null||!row[i])return '';return String(row[i].text||'').trim()};
@@ -255,12 +256,13 @@ function blankZip(){var zip=new JSZip();var H=['序号','学员姓名','性别',
  zip.file('xl/worksheets/sheet1.xml','<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><dimension ref="A1:O1"/><sheetData><row r="1">'+cells+'</row></sheetData></worksheet>');
  return zip}
 
-function exportXlsx(){if(!state.records.length){toast('还没有记录可导出');return}
- if(!window.JSZip){needZip(exportXlsx);return}
+function buildXlsxBlob(){
+ if(!state.records.length)return Promise.reject(new Error('还没有记录可导出'));
+ if(!window.JSZip)return new Promise(function(res,rej){needZip(function(){buildXlsxBlob().then(res,rej)})});
  var prep=state.template&&state.template.b64
   ? JSZip.loadAsync(Uint8Array.from(atob(state.template.b64),function(c){return c.charCodeAt(0)}).buffer).then(parseZip)
   : blankZip().generateAsync({type:'blob'}).then(function(b){return b.arrayBuffer()}).then(parseXlsx);
- prep.then(function(p){
+ return prep.then(function(p){
   var zip=p.zip,path=p.sheetPath,header=p.header,map=layoutOf(header);
   return zip.file(path).async('string').then(function(original){
    var si=original.indexOf('<sheetData>'),ei=original.indexOf('</sheetData>');
@@ -278,9 +280,26 @@ function exportXlsx(){if(!state.records.length){toast('还没有记录可导出'
    var out=original.slice(0,si+11)+head+rows.join('')+original.slice(ei);
    out=out.replace(/<dimension ref="[^"]*"\/>/,'<dimension ref="'+dim+'"/>');
    zip.file(path,out);
-   return zip.generateAsync({type:'blob',compression:'DEFLATE'}).then(function(blob){dl(blob,'缴费登记-'+stamp()+'.xlsx');toast('已导出 Excel')})
+   return zip.generateAsync({type:'blob',compression:'DEFLATE'})
   })
- }).catch(function(e){console.error(e);toast('导出失败：'+e.message)})}
+ })}
+function exportXlsx(){if(!state.records.length){toast('还没有记录可导出');return}
+ buildXlsxBlob().then(function(blob){dl(blob,'缴费登记-'+stamp()+'.xlsx');toast('已导出 Excel')}).catch(function(e){console.error(e);toast('导出失败：'+e.message)})}
+
+/* ===== 自动备份：每次保存/导入后，把整份数据生成 xlsx 快照存进本机 IndexedDB ===== */
+var IDB_NAME='tf_idb_v1',IDB_STORE='bak',idbP=null,bakTimer=null;
+function idb(){if(idbP)return idbP;idbP=new Promise(function(res,rej){try{var rq=indexedDB.open(IDB_NAME,1);rq.onupgradeneeded=function(){var d=rq.result;if(!d.objectStoreNames.contains(IDB_STORE))d.createObjectStore(IDB_STORE)};rq.onsuccess=function(){res(rq.result)};rq.onerror=function(){rej(rq.error)}}catch(e){rej(e)}});return idbP}
+function idbPut(k,v){return idb().then(function(db){return new Promise(function(res,rej){var tx=db.transaction(IDB_STORE,'readwrite');tx.objectStore(IDB_STORE).put(v,k);tx.oncomplete=function(){res(1)};tx.onerror=function(){rej(tx.error)}})})}
+function idbGet(k){return idb().then(function(db){return new Promise(function(res,rej){var tx=db.transaction(IDB_STORE,'readonly');var rq=tx.objectStore(IDB_STORE).get(k);rq.onsuccess=function(){res(rq.result)};rq.onerror=function(){rej(rq.error)}})})}
+function autoBackup(){clearTimeout(bakTimer);bakTimer=setTimeout(function(){
+ if(!state.records.length)return;
+ buildXlsxBlob().then(function(blob){return blob.arrayBuffer().then(function(buf){return idbPut('latest',{ts:Date.now(),size:blob.size,bytes:buf})})})
+  .then(function(){renderBakRow()}).catch(function(e){console.warn('自动备份失败',e)})
+},900)}
+function renderBakRow(){var el=$('bakState');if(!el)return;
+ idbGet('latest').then(function(v){
+  el.textContent=v?dateText(new Date(v.ts).toISOString())+' · '+Math.round(v.size/1024)+'KB':'暂无备份'
+ }).catch(function(){el.textContent='暂无备份'})}
 
 function exportCsv(){if(!state.records.length){toast('还没有记录可导出');return}
  var q=function(v){var s=String(v==null?'':v).replace(/"/g,'""');if(/[",\n]/.test(s))s='"'+s+'"';return s};
@@ -309,13 +328,14 @@ function bind(){
  $('statBtn').onclick=function(){if(!state.records.length){toast('还没有记录');return}renderStats();$('statMask').classList.add('on')};
  $('statClose').onclick=function(){$('statMask').classList.remove('on')};
  $('statMask').onclick=function(e){if(e.target===$('statMask'))$('statMask').classList.remove('on')};
- $('menuBtn').onclick=function(){$('templateState').textContent=state.template?(state.template.name||'已导入'):'未导入';$('clearTplRow').classList.toggle('hide',!state.template);$('verText').textContent=APP_VER;$('menuMask').classList.add('on')};
+ $('menuBtn').onclick=function(){$('templateState').textContent=state.template?(state.template.name||'已导入'):'未导入';$('clearTplRow').classList.toggle('hide',!state.template);$('verText').textContent=APP_VER;renderBakRow();$('menuMask').classList.add('on')};
  $('menuClose').onclick=function(){$('menuMask').classList.remove('on')};
  $('menuMask').onclick=function(e){if(e.target===$('menuMask'))$('menuMask').classList.remove('on')};
  $('reloadBtn').onclick=hardReload;
  $('importBtn').onclick=function(){if(!window.JSZip){needZip(function(){$('fileInput').click()});return}$('fileInput').click()};
  $('exportXlsxBtn').onclick=function(){exportXlsx();$('menuMask').classList.remove('on')};
  $('exportCsvBtn').onclick=function(){exportCsv();$('menuMask').classList.remove('on')};
+ $('bakDlBtn').onclick=function(){idbGet('latest').then(function(v){if(!v){toast('还没有备份，先存一条记录');return}dl(new Blob([v.bytes],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}),'缴费登记-备份-'+stamp()+'.xlsx');toast('已保存备份文件')}).catch(function(e){console.error(e);toast('读取备份失败')})};
  $('clearTplBtn').onclick=function(){state.template=null;localStorage.removeItem(LS_T);$('clearTplRow').classList.add('hide');$('templateState').textContent='未导入';toast('已解除导出模板，之后导出用标准 15 列')};
  $('searchInput').oninput=function(){state.search=this.value;$('clearSearch').classList.toggle('hide',!state.search);renderList()};
  $('clearSearch').onclick=function(){state.search='';$('searchInput').value='';$('clearSearch').classList.add('hide');renderList()};
