@@ -121,7 +121,7 @@ header h1{font-size:19px;margin:0;flex:1}
 
 <input type="file" id="fileInput" accept=".xlsx" class="hide">
 <div class="toast" id="toast"></div>
-<script src="jszip.min.js"></script>
+<script src="jszip.min.js?v=2"></script>
 <script>
 var LS_R='tf_records_v1',LS_T='tf_template_v1';
 var state={records:[],template:null,search:'',editing:null,sy:new Date().getFullYear(),sm:new Date().getMonth()+1};
@@ -183,7 +183,8 @@ function xmlDoc(str){return new DOMParser().parseFromString(str,'application/xml
 function serialToIso(v){return new Date(Date.UTC(1899,11,30)+Math.round(v*86400000)).toISOString()}
 function isoToSerial(iso){var d=new Date(iso);var u=Date.UTC(d.getFullYear(),d.getMonth(),d.getDate(),d.getHours(),d.getMinutes(),d.getSeconds());return Math.round((u-Date.UTC(1899,11,30))/86400000*86400)/86400}
 
-function parseXlsx(buf){return JSZip.loadAsync(buf).then(function(zip){
+function parseXlsx(buf){return JSZip.loadAsync(buf).then(parseZip)}
+function parseZip(zip){
  var g=function(n){var f=zip.file(n);return f?f.async('string'):Promise.resolve(null)};
  return g('xl/workbook.xml').then(function(wx){
   if(!wx)throw new Error('不是有效的 xlsx');
@@ -209,7 +210,7 @@ function parseXlsx(buf){return JSZip.loadAsync(buf).then(function(zip){
    })
   })
  })
-})}
+}
 
 var RULES=[['refund',['退费','退款','退钱','返还','实退']],['fee',['缴费金额','缴费','金额','收费','费用','实收']],['serial',['序号','编号']],['name',['姓名','学员','孩子']],['gender',['性别']],['lessons',['课时','节数']],['adultChild',['成人','儿童']],['courseType',['类型','课型','课程']],['status',['老生','新生']],['date',['缴费日期','日期','时间']],['method',['缴费方式','方式','支付']],['sport',['羽毛球','网球','运动']],['campus',['校区','场地','门店']],['channel',['渠道','来源']],['notes',['备注','说明']]];
 var POS=['serial','name','gender','fee','lessons','adultChild','courseType','status','date','method','sport','campus','channel','notes'];
@@ -234,7 +235,9 @@ function blankZip(){var zip=new JSZip();var H=['序号','学员姓名','性别',
 
 function exportXlsx(){if(!state.records.length){toast('还没有记录可导出');return}
  if(!window.JSZip){needZip(exportXlsx);return}
- var prep=state.template&&state.template.b64?JSZip.loadAsync(Uint8Array.from(atob(state.template.b64),function(c){return c.charCodeAt(0)}).buffer).then(parseXlsx):blankZip().generateAsync({type:'blob'}).then(function(b){return b.arrayBuffer()}).then(parseXlsx);
+ var prep=state.template&&state.template.b64
+  ? JSZip.loadAsync(Uint8Array.from(atob(state.template.b64),function(c){return c.charCodeAt(0)}).buffer).then(parseZip)
+  : blankZip().generateAsync({type:'blob'}).then(function(b){return b.arrayBuffer()}).then(parseXlsx);
  prep.then(function(p){
   var zip=p.zip,path=p.sheetPath,header=p.header,map=layoutOf(header);
   return zip.file(path).async('string').then(function(original){
