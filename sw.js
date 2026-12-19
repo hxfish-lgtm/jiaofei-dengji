@@ -1,19 +1,19 @@
 /* 缴费登记 PWA · 离线缓存 */
-const CACHE = 'jiaofei-v1';
+const CACHE = 'jiaofei-v2';
 const ASSETS = [
   './index.html',
   './manifest.json',
+  './jszip.min.js',
   './icon-180.png',
   './icon-192.png',
-  './icon-512.png',
-  'https://fastly.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js'
+  './icon-512.png'
 ];
 
 self.addEventListener('install', (e) => {
   self.skipWaiting();
   e.waitUntil(
     caches.open(CACHE).then((c) =>
-      Promise.all(ASSETS.map((u) => c.add(new Request(u, { mode: 'no-cors' })).catch(() => {})))
+      Promise.all(ASSETS.map((u) => c.add(new Request(u, { cache: 'reload' })).catch(() => {})))
     )
   );
 });
