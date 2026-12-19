@@ -129,10 +129,10 @@ header h1{font-size:19px;margin:0}
       <div class="f"><label>当前模板</label><span id="templateState" style="margin-left:auto;color:var(--mu);font-size:13px">未导入</span></div>
       <div class="f hide" id="clearTplRow"><label>解除导出模板</label><button class="tb" style="color:var(--dg)" id="clearTplBtn">解除</button></div>
     </div>
-    <p style="font-size:12px;color:var(--mu);line-height:1.6;margin:12px 0 0">导入：把你表里的表头和格式当成导出模板（可以只有表头，也可以自动读出表里的记录），数据只存在这台设备。<br>自动备份：每次保存或导入后，本机自动重新生成一份 xlsx 快照；点“保存到文件”会弹出保存位置（iPhone 上选“存储到文件”即可自己挑文件夹）。<br>导出：套模板生成新文件，原文件不会被改动。</p>
+    <p style="font-size:12px;color:var(--mu);line-height:1.6;margin:12px 0 0">导入：把你表里的表头和格式当成导出模板（可以只有表头，也可以自动读出表里的记录），数据只存在这台设备。<br>自动备份：每次保存或导入后，本机自动重新生成一份 xlsx 快照；点“保存到文件”会弹出保存位置（iPhone 上选“存储到文件”即可自己挑文件夹）。<br>备份文件名固定为“缴费登记-备份.xlsx”：存到同一个文件夹时系统会提示“已存在，要替换吗”，选替换就覆盖同一个文件。<br>导出：套模板生成新文件，原文件不会被改动。</p>
     <div class="g" style="margin-top:18px">
       <div class="gt">关于</div>
-      <div class="f"><label>当前版本</label><span id="verText" style="margin-left:auto;color:var(--mu);font-size:13px">v3.8</span></div>
+      <div class="f"><label>当前版本</label><span id="verText" style="margin-left:auto;color:var(--mu);font-size:13px">v3.9</span></div>
       <div class="f"><label>检查更新</label><button class="tb" id="reloadBtn">刷新到最新版</button></div>
     </div>
     <p style="font-size:12px;color:var(--mu);line-height:1.6;margin:8px 0 0">桌面图标没有刷新按钮，遇到页面异常或出新版时，点这里重载。记录全在本机，刷新不会丢。</p>
@@ -143,7 +143,7 @@ header h1{font-size:19px;margin:0}
 <div class="toast" id="toast"></div>
 <script src="jszip.min.js?v=2"></script>
 <script>
-var APP_VER='v3.8';
+var APP_VER='v3.9';
 var LS_R='tf_records_v1',LS_T='tf_template_v1';
 var state={records:[],template:null,search:'',editing:null,filterMonth:'',allYear:false,sy:new Date().getFullYear(),sm:new Date().getMonth()+1};
 var OPT={gender:['男','女'],adultChild:['成人','儿童'],courseType:['私教课','班课'],status:['老生','新生'],sport:['羽毛球','网球'],method:['微信','支付宝','现金','银行卡','其他'],channel:['转介绍','美团','大众点评','抖音','其他']};
@@ -388,7 +388,7 @@ function bind(){
  $('importBtn').onclick=function(){if(!window.JSZip){needZip(function(){$('fileInput').click()});return}$('fileInput').click()};
  $('exportXlsxBtn').onclick=function(){exportXlsx();$('menuMask').classList.remove('on')};
  $('exportCsvBtn').onclick=function(){exportCsv();$('menuMask').classList.remove('on')};
- $('bakDlBtn').onclick=function(){idbGet('latest').then(function(v){if(!v){toast('还没有备份，先存一条记录');return}saveBlob(new Blob([v.bytes],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}),'缴费登记-备份-'+stamp()+'.xlsx')}).catch(function(e){console.error(e);toast('读取备份失败')})};
+ $('bakDlBtn').onclick=function(){idbGet('latest').then(function(v){if(!v){toast('还没有备份，先存一条记录');return}saveBlob(new Blob([v.bytes],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}),'缴费登记-备份.xlsx')}).catch(function(e){console.error(e);toast('读取备份失败')})};
  $('clearTplBtn').onclick=function(){state.template=null;localStorage.removeItem(LS_T);$('clearTplRow').classList.add('hide');$('templateState').textContent='未导入';toast('已解除导出模板，之后导出用标准 15 列')};
  $('searchInput').oninput=function(){state.search=this.value;$('clearSearch').classList.toggle('hide',!state.search);renderList()};
  $('clearSearch').onclick=function(){state.search='';$('searchInput').value='';$('clearSearch').classList.add('hide');renderList()};
