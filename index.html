@@ -118,7 +118,7 @@ header h1{font-size:19px;margin:0;flex:1}
     <p style="font-size:12px;color:var(--mu);line-height:1.6;margin:12px 0 0">导入：把你表里的表头和格式当成导出模板（可以只有表头，也可以自动读出表里的记录），数据只存在这台设备。<br>导出：套模板生成新文件，原文件不会被改动。</p>
     <div class="g" style="margin-top:18px">
       <div class="gt">关于</div>
-      <div class="f"><label>当前版本</label><span id="verText" style="margin-left:auto;color:var(--mu);font-size:13px">v3.2</span></div>
+      <div class="f"><label>当前版本</label><span id="verText" style="margin-left:auto;color:var(--mu);font-size:13px">v3.3</span></div>
       <div class="f"><label>检查更新</label><button class="tb" id="reloadBtn">刷新到最新版</button></div>
     </div>
     <p style="font-size:12px;color:var(--mu);line-height:1.6;margin:8px 0 0">桌面图标没有刷新按钮，遇到页面异常或出新版时，点这里重载。记录全在本机，刷新不会丢。</p>
@@ -129,7 +129,7 @@ header h1{font-size:19px;margin:0;flex:1}
 <div class="toast" id="toast"></div>
 <script src="jszip.min.js?v=2"></script>
 <script>
-var APP_VER='v3.2';
+var APP_VER='v3.3';
 var LS_R='tf_records_v1',LS_T='tf_template_v1';
 var state={records:[],template:null,search:'',editing:null,sy:new Date().getFullYear(),sm:new Date().getMonth()+1};
 var OPT={gender:['男','女'],adultChild:['成人','儿童'],courseType:['私教课','班课'],status:['老生','新生'],sport:['羽毛球','网球'],method:['微信','支付宝','现金','银行卡','其他'],channel:['转介绍','美团','大众点评','抖音','其他']};
@@ -223,14 +223,14 @@ var RULES=[['refund',['退费','退款','退钱','返还','实退']],['fee',['�
 var POS=['serial','name','gender','fee','lessons','adultChild','courseType','status','date','method','sport','campus','channel','notes'];
 function layoutOf(h){var map={},used={};RULES.forEach(function(pair){var field=pair[0],kws=pair[1];for(var i=0;i<h.length;i++){var t=(h[i]||'').trim();if(!t)continue;if(field!=='refund'&&used[i])continue;var hit=kws.some(function(k){return t.indexOf(k)>=0});if(!hit)continue;if(field==='date'&&(t.indexOf('方式')>=0||t.indexOf('金额')>=0))continue;if(field==='fee'&&t.indexOf('退')>=0)continue;map[field]=i;used[i]=1;break}});POS.forEach(function(f,i){if(i<h.length&&map[f]===undefined)map[f]=i});return map}
 
-// 缴费日期容错：支持 2026-12-05 / 2026/12/5 / 2026.12.5 / 2026年12月5日 / 20261205 / 46346（Excel 序列号）/ 带时分的各种写法
+// 缴费日期容错：支持 2026.11.1 / 2026-11-1 / 2026/11/1 / 2026年11月1日 / 20261101 / 46346（Excel 序列号）/ 带时分
 function parseDate(s){
  s=String(s||'').trim();if(!s)return null;
- if(/^\d{7,8}(\.0+)?$/.test(s)){var d8=s.slice(0,8);return new Date(+d8.slice(0,4),+d8.slice(4,6)-1,+d8.slice(6,8))||null}
+ if(/^\d{7,8}(\.0+)?$/.test(s)){var d8=s.slice(0,8);var da=new Date(+d8.slice(0,4),+d8.slice(4,6)-1,+d8.slice(6,8));if(!isNaN(da)&&da.getMonth()===+d8.slice(4,6)-1)return da}
  if(/^\d+(\.\d+)?$/.test(s)){var v=parseFloat(s);if(v>20000&&v<80000){var dd=new Date(serialToIso(v));if(!isNaN(dd))return dd}}
  var t=s.replace(/[年月]/g,'-').replace(/日/g,'').replace(/[\.]/g,'-').replace(/\//g,'-').replace(/\s+/g,' ').trim();
  var m=t.match(/^(\d{4})-(\d{1,2})-(\d{1,2})(?:[ T](\d{1,2}):(\d{1,2})(?::(\d{1,2}))?)?/);
- if(m){var y=+m[1],mo=+m[2],da=+m[3],hh=+(m[4]||0),mi=+(m[5]||0),ss=+(m[6]||0);if(y>1900&&y<2200&&mo>=1&&mo<=12&&da>=1&&da<=31){var d=new Date(y,mo-1,da,hh,mi,ss);if(!isNaN(d)&&d.getMonth()===mo-1)return d}}
+ if(m){var y=+m[1],mo=+m[2],day=+m[3],hh=+(m[4]||0),mi=+(m[5]||0),ss=+(m[6]||0);if(y>1900&&y<2200&&mo>=1&&mo<=12&&day>=1&&day<=31){var d=new Date(y,mo-1,day,hh,mi,ss);if(!isNaN(d)&&d.getMonth()===mo-1)return d}}
  var m2=t.match(/^(\d{1,2})-(\d{1,2})-(\d{4})/);
  if(m2){var d3=new Date(+m2[3],+m2[1]-1,+m2[2]);if(!isNaN(d3)&&d3.getMonth()===+m2[1]-1)return d3}
  var d4=new Date(s.replace(/-/g,'/'));if(!isNaN(d4))return d4;
@@ -239,7 +239,9 @@ function parseDate(s){
 }
 function recordsFrom(p){var map=layoutOf(p.header);var out=[];var bad=0;
  p.rows.forEach(function(row,idx){var v=function(f){var i=map[f];if(i==null||!row[i])return '';return String(row[i].text||'').trim()};
-  var nm=v('name'),dt=v('date'),fe=v('fee');if(!nm&&!dt&&!fe)return;
+  var nm=v('name'),dt=v('date'),fe=v('fee');
+  // 姓名和金额都空 → 当空行跳过（只填了日期也不算一条记录）
+  if(!nm&&!fe)return;
   var d=parseDate(dt);if(!d){d=new Date();bad++}
   out.push({id:uid(),serial:toNum(v('serial'))||idx+1,studentName:nm,gender:OPT.gender.indexOf(v('gender'))>=0?v('gender'):'男',feeAmount:toNum(v('fee')),lessonCount:toNum(v('lessons')),adultChild:OPT.adultChild.indexOf(v('adultChild'))>=0?v('adultChild'):'儿童',courseType:OPT.courseType.indexOf(v('courseType'))>=0?v('courseType'):'班课',status:OPT.status.indexOf(v('status'))>=0?v('status'):'新生',paymentDate:d.toISOString(),paymentMethod:v('method'),sport:OPT.sport.indexOf(v('sport'))>=0?v('sport'):'羽毛球',campus:v('campus'),channel:v('channel'),notes:v('notes'),refundAmount:toNum(v('refund'))})
  });out.badDate=bad;return out}
