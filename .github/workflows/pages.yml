@@ -30,6 +30,13 @@ jobs:
           python -m pip install --quiet pillow
           python tools/make_icons.py
           ls -l icon-*.png
+      - name: Fetch JSZip (self-host)
+        run: |
+          curl -fsSL -o /tmp/jszip.tgz https://registry.npmmirror.com/jszip/-/jszip-3.10.1.tgz \
+            || curl -fsSL -o /tmp/jszip.tgz https://registry.npmjs.org/jszip/-/jszip-3.10.1.tgz
+          tar -xzf /tmp/jszip.tgz -C /tmp
+          cp /tmp/package/dist/jszip.min.js ./jszip.min.js
+          ls -l jszip.min.js
       - uses: actions/configure-pages@v5
         with:
           enablement: true
