@@ -2,11 +2,302 @@
 <html lang="zh-CN">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#1F9CD6">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="缴费登记">
 <title>缴费登记</title>
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" sizes="180x180" href="icon-180.png">
+<link rel="apple-touch-icon" sizes="192x192" href="icon-192.png">
+<style>
+:root{--p:#1F9CD6;--pd:#1481B4;--bg:#F2F4F7;--card:#fff;--tx:#11181C;--mu:#6B7A85;--ln:#E3E8ED;--dg:#D93636;--gr:#149E62}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0}
+body{font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Noto Sans SC","Microsoft YaHei",sans-serif;background:var(--bg);color:var(--tx);font-size:15px;padding-bottom:calc(84px + env(safe-area-inset-bottom))}
+header{position:sticky;top:0;z-index:20;background:rgba(242,244,247,.94);backdrop-filter:blur(12px);padding:calc(10px + env(safe-area-inset-top)) 16px 10px;display:flex;align-items:center;gap:8px;border-bottom:1px solid var(--ln)}
+header h1{font-size:19px;margin:0;flex:1}
+.ib{border:none;background:transparent;font-size:19px;color:var(--tx);width:38px;height:38px;border-radius:50%;display:grid;place-items:center;cursor:pointer}
+.ib:active{background:#e6ebf1}
+.list{padding:8px 12px 0}
+.row{background:var(--card);border-radius:14px;padding:12px 14px;margin-bottom:8px;display:flex;gap:10px;cursor:pointer}
+.row:active{background:#F7FAFC}
+.row .main{flex:1;min-width:0}
+.nm{font-weight:600;font-size:15px;display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.sub{color:var(--mu);font-size:12px;margin-top:4px;line-height:1.5;word-break:break-all}
+.fee{font-weight:600;font-variant-numeric:tabular-nums;white-space:nowrap}
+.rf{color:var(--dg);font-size:12px;margin-top:2px;text-align:right}
+.bg{font-size:11px;padding:1px 6px;border-radius:6px;background:#EEF4F8;color:var(--pd);font-weight:500}
+.empty{padding:60px 32px;text-align:center;color:var(--mu)}
+.empty .big{font-size:42px;margin-bottom:8px}
+.empty p{margin:6px 0;font-size:13px;line-height:1.6}
+.bottom{position:fixed;left:0;right:0;bottom:0;z-index:30;background:rgba(255,255,255,.96);backdrop-filter:blur(12px);border-top:1px solid var(--ln);padding:8px 12px calc(8px + env(safe-area-inset-bottom));display:flex;align-items:center;gap:8px}
+.sr{flex:1;display:flex;align-items:center;gap:6px;background:#EEF1F4;border-radius:22px;padding:0 12px;height:40px}
+.sr input{flex:1;border:none;background:transparent;outline:none;font-size:14px;min-width:0;font-family:inherit;color:var(--tx)}
+.sr .cl{border:none;background:transparent;color:var(--mu);font-size:15px;cursor:pointer;padding:0 2px}
+.fab{width:44px;height:44px;border-radius:50%;border:none;background:var(--p);color:#fff;font-size:24px;line-height:1;display:grid;place-items:center;cursor:pointer;box-shadow:0 4px 12px rgba(31,156,214,.35);flex:0 0 auto}
+.fab:active{background:var(--pd)}
+.sbtn{width:44px;height:44px;border-radius:50%;border:1px solid var(--ln);background:#fff;font-size:18px;display:grid;place-items:center;cursor:pointer;flex:0 0 auto;color:var(--tx)}
+.sbtn:disabled{opacity:.4}
+.mask{position:fixed;inset:0;background:rgba(0,0,0,.35);z-index:40;display:none;align-items:flex-end;justify-content:center}
+.mask.on{display:flex}
+.sheet{background:var(--card);width:100%;max-width:560px;max-height:92vh;overflow-y:auto;border-radius:16px 16px 0 0;padding-bottom:calc(16px + env(safe-area-inset-bottom));animation:up .18s ease-out}
+@keyframes up{from{transform:translateY(24px);opacity:.7}to{transform:none;opacity:1}}
+.sh{position:sticky;top:0;background:var(--card);z-index:2;display:flex;align-items:center;gap:8px;padding:12px 16px;border-bottom:1px solid var(--ln)}
+.sh h2{font-size:16px;margin:0;flex:1}
+.tb{border:none;background:transparent;color:var(--p);font-size:15px;font-weight:600;cursor:pointer;padding:6px 4px;font-family:inherit}
+.tb.pl{color:var(--mu);font-weight:400}
+.sb{padding:12px 16px}
+.g{margin-bottom:18px}
+.gt{font-size:12px;color:var(--mu);margin:0 0 8px 2px}
+.f{display:flex;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid var(--ln)}
+.f:last-child{border-bottom:none}
+.f label{font-size:14px;white-space:nowrap}
+.f input,.f select{flex:1;border:none;outline:none;background:transparent;font-size:14px;font-family:inherit;text-align:right;color:var(--tx);min-width:0}
+.chips{display:flex;flex-wrap:wrap;gap:6px;padding:8px 0 2px}
+.chip{border:1px solid var(--ln);background:#F7FAFC;border-radius:16px;padding:4px 12px;font-size:12px;color:var(--mu);cursor:pointer;font-family:inherit}
+.chip:active{background:#E6EFF5}
+.st{display:flex;align-items:center;gap:12px}
+.st button{width:30px;height:30px;border-radius:50%;border:1px solid var(--ln);background:#fff;font-size:16px;line-height:1;cursor:pointer;color:var(--tx)}
+.yr{display:flex;align-items:center;gap:10px;background:#EEF1F4;border-radius:12px;padding:8px 12px}
+.yr select{margin-left:auto;border:none;background:transparent;font-size:14px;font-family:inherit;outline:none}
+.months{display:grid;grid-template-columns:repeat(6,1fr);gap:6px;margin-top:10px}
+.mon{text-align:center;padding:9px 0;border-radius:9px;background:#EEF1F4;font-size:13px;cursor:pointer;user-select:none}
+.mon.on{background:var(--p);color:#fff;font-weight:600}
+.sc{background:#F7F9FB;border:1px solid var(--ln);border-radius:12px;padding:4px 14px;margin-top:10px}
+.srow{display:flex;align-items:center;padding:10px 0;border-bottom:1px solid var(--ln);font-size:15px}
+.srow:last-child{border-bottom:none}
+.srow .v{margin-left:auto;font-weight:600;font-variant-numeric:tabular-nums}
+.dt{display:flex;gap:10px;padding:10px 0;border-bottom:1px solid var(--ln)}
+.dt:last-child{border-bottom:none}
+.dn{font-size:15px}
+.dtm{font-size:12px;color:var(--mu);margin-top:2px}
+.dr{margin-left:auto;text-align:right;white-space:nowrap}
+.red{color:var(--dg)}
+.green{color:var(--gr)}
+.toast{position:fixed;left:50%;transform:translateX(-50%);bottom:96px;z-index:80;background:rgba(17,24,28,.9);color:#fff;font-size:13px;padding:10px 16px;border-radius:20px;max-width:86vw;text-align:center;opacity:0;pointer-events:none;transition:opacity .2s}
+.toast.on{opacity:1}
+.tip{position:fixed;left:0;right:0;top:0;z-index:60;background:#FFF7E6;color:#8A5B00;font-size:12.5px;line-height:1.5;padding:calc(8px + env(safe-area-inset-top)) 12px 8px;text-align:center;border-bottom:1px solid #F0DFC0}
+.tip button{border:none;background:#F0DFC0;color:#8A5B00;font-size:12px;padding:2px 10px;border-radius:10px;margin-left:6px;font-family:inherit}
+.hide{display:none!important}
+</style>
 </head>
 <body>
-<p>placeholder</p>
+<div class="tip hide" id="iosTip">点下方 <b>分享 ⤴</b> → “添加到主屏幕”，以后断网也能用<button id="tipClose">知道了</button></div>
+<header><h1>缴费登记</h1><button class="ib" id="menuBtn" title="导入导出">⇅</button></header>
+<main id="listWrap" class="list"></main>
+<div class="bottom">
+  <div class="sr"><span>🔍</span><input id="searchInput" type="text" placeholder="搜索姓名、校区或渠道"><button class="cl hide" id="clearSearch">✕</button></div>
+  <button class="fab" id="addBtn" title="新增登记">＋</button>
+  <button class="sbtn" id="statBtn" title="按月统计">📊</button>
+</div>
+
+<div class="mask" id="editMask"><div class="sheet">
+  <div class="sh"><button class="tb pl" id="editCancel">取消</button><h2 id="editTitle">新增登记</h2><button class="tb" id="editSave">保存</button></div>
+  <div class="sb" id="editBody"></div>
+</div></div>
+
+<div class="mask" id="statMask"><div class="sheet">
+  <div class="sh"><h2>数据统计</h2><button class="tb pl" id="statClose">完成</button></div>
+  <div class="sb" id="statBody"></div>
+</div></div>
+
+<div class="mask" id="menuMask"><div class="sheet">
+  <div class="sh"><h2>导入 / 导出</h2><button class="tb pl" id="menuClose">关闭</button></div>
+  <div class="sb">
+    <div class="g">
+      <div class="f"><label>导入 Excel 当模板</label><button class="tb" id="importBtn">选择 xlsx</button></div>
+      <div class="f"><label>导出 Excel</label><button class="tb" id="exportXlsxBtn">导出</button></div>
+      <div class="f"><label>导出 CSV</label><button class="tb" id="exportCsvBtn">导出</button></div>
+      <div class="f"><label>当前模板</label><span id="templateState" style="margin-left:auto;color:var(--mu);font-size:13px">未导入</span></div>
+      <div class="f hide" id="clearTplRow"><label>解除导出模板</label><button class="tb" style="color:var(--dg)" id="clearTplBtn">解除</button></div>
+    </div>
+    <p style="font-size:12px;color:var(--mu);line-height:1.6;margin:12px 0 0">导入：把你表里的表头和格式当成导出模板，数据只存在这台设备。<br>导出：套模板生成新文件，原文件不会被改动。</p>
+  </div>
+</div></div>
+
+<input type="file" id="fileInput" accept=".xlsx" class="hide">
+<div class="toast" id="toast"></div>
+<script src="https://fastly.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js"></script>
+<script>
+var LS_R='tf_records_v1',LS_T='tf_template_v1';
+var state={records:[],template:null,search:'',editing:null,sy:new Date().getFullYear(),sm:new Date().getMonth()+1};
+var OPT={gender:['男','女'],adultChild:['成人','儿童'],courseType:['私教课','班课'],status:['老生','新生'],sport:['羽毛球','网球'],method:['微信','支付宝','现金','银行卡','其他'],channel:['转介绍','美团','大众点评','抖音','其他']};
+function $(id){return document.getElementById(id)}
+function uid(){return Date.now().toString(36)+Math.random().toString(36).slice(2,6)}
+function toast(m){var e=$('toast');e.textContent=m;e.classList.add('on');clearTimeout(e._t);e._t=setTimeout(function(){e.classList.remove('on')},2200)}
+function money(v){var n=Number(v)||0;var s=Number.isInteger(n)?String(n):n.toFixed(2);var a=s.split('.');var i=a[0].replace(/\B(?=(\d{3})+(?!\d))/g,',');return a[1]?i+'.'+a[1]:i}
+function pad(n){return n<10?'0'+n:''+n}
+function dateText(iso){var d=new Date(iso);return d.getFullYear()+'/'+pad(d.getMonth()+1)+'/'+pad(d.getDate())+' '+pad(d.getHours())+':'+pad(d.getMinutes())}
+function toInput(iso){var d=new Date(iso);return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate())+'T'+pad(d.getHours())+':'+pad(d.getMinutes())}
+function esc(s){return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;')}
+
+function load(){try{var r=localStorage.getItem(LS_R);state.records=r?JSON.parse(r):[]}catch(e){state.records=[]}try{var t=localStorage.getItem(LS_T);state.template=t?JSON.parse(t):null}catch(e){state.template=null}}
+function save(){try{localStorage.setItem(LS_R,JSON.stringify(state.records))}catch(e){toast('本机缓存写入失败，空间可能不足')}}
+function saveTpl(name,b64){state.template={name:name,b64:b64};try{localStorage.setItem(LS_T,JSON.stringify(state.template))}catch(e){toast('模板太大存不下，仅本次有效')}}
+
+function sorted(){var l=state.records.slice();l.sort(function(a,b){var d=new Date(b.paymentDate)-new Date(a.paymentDate);return d!==0?d:(b.serial||0)-(a.serial||0)});return l}
+function visible(){var k=state.search.trim().toLowerCase();var l=sorted();if(!k)return l;return l.filter(function(r){return (r.studentName||'').toLowerCase().indexOf(k)>=0||(r.campus||'').toLowerCase().indexOf(k)>=0||(r.channel||'').toLowerCase().indexOf(k)>=0})}
+function renderList(){var w=$('listWrap');var l=visible();$('statBtn').disabled=state.records.length===0;
+ if(!l.length){w.innerHTML=state.records.length===0?'<div class="empty"><div class="big">🗂️</div><div style="font-weight:600;color:#11181C">暂无记录</div><p>点底部的 ＋ 新增第一条登记，数据只存在这台设备。</p><p>也可以从右上角 ⇅ 导入你自己的 Excel 表继续记。</p></div>':'<div class="empty"><div class="big">🔍</div><p>没找到匹配的记录</p></div>';return}
+ w.innerHTML=l.map(function(r){return '<div class="row" data-id="'+r.id+'"><div class="main"><div class="nm">'+esc(r.studentName||'未填写姓名')+' <span class="bg">'+esc(r.adultChild||'')+esc(r.courseType||'')+'</span></div><div class="sub">'+dateText(r.paymentDate)+' · '+esc(r.sport||'')+(r.campus?' · '+esc(r.campus):'')+(r.paymentMethod?' · '+esc(r.paymentMethod):'')+'</div></div><div><div class="fee">¥'+money(r.feeAmount)+'</div>'+(Number(r.refundAmount)>0?'<div class="rf">退 ¥'+money(r.refundAmount)+'</div>':'')+'</div></div>'}).join('');
+ w.querySelectorAll('.row').forEach(function(el){el.onclick=function(){openEdit(el.getAttribute('data-id'))}})}
+
+function nextSerial(){return state.records.reduce(function(m,r){return Math.max(m,Number(r.serial)||0)},0)+1}
+function blank(){return {id:uid(),serial:nextSerial(),studentName:'',gender:'男',feeAmount:0,lessonCount:0,adultChild:'儿童',courseType:'班课',status:'新生',paymentDate:new Date().toISOString(),paymentMethod:'',sport:'羽毛球',campus:'',channel:'',notes:'',refundAmount:0}}
+function openEdit(id){state.editing=id?JSON.parse(JSON.stringify(state.records.filter(function(r){return r.id===id})[0])):blank();renderEdit();$('editMask').classList.add('on')}
+function closeEdit(){$('editMask').classList.remove('on');state.editing=null}
+function selRow(key,opts,label){var r=state.editing;return '<div class="f"><label>'+label+'</label><select data-key="'+key+'">'+opts.map(function(o){return '<option value="'+o+'"'+(r[key]===o?' selected':'')+'>'+o+'</option>'}).join('')+'</select></div>'}
+function chips(key,opts){return '<div class="chips">'+opts.map(function(o){return '<button class="chip" data-chip="'+key+'" data-val="'+o+'">'+o+'</button>'}).join('')+'</div>'}
+function renderEdit(){var r=state.editing;var isNew=!state.records.some(function(x){return x.id===r.id});$('editTitle').textContent=isNew?'新增登记':'编辑登记';
+ $('editBody').innerHTML='<div class="g"><div class="gt">学员信息</div>'+(isNew?'<div style="font-size:12px;color:var(--mu);padding:0 0 8px 2px">保存后自动生成序号，无需手填</div>':'<div class="f"><label>序号</label><span style="margin-left:auto;color:var(--mu)">'+r.serial+'</span></div>')+
+ '<div class="f"><label>学员姓名</label><input type="text" data-key="studentName" value="'+esc(r.studentName)+'" placeholder="必填"></div>'+selRow('gender',OPT.gender,'性别')+selRow('adultChild',OPT.adultChild,'成人/儿童')+selRow('courseType',OPT.courseType,'类型（私教课/班课）')+selRow('status',OPT.status,'老生/新生')+selRow('sport',OPT.sport,'羽毛球/网球')+'</div>'+
+ '<div class="g"><div class="gt">缴费信息</div><div class="f"><label>缴费金额</label><input type="number" inputmode="decimal" step="0.01" data-key="feeAmount" value="'+(r.feeAmount||'')+'"></div><div class="f"><label>退费金额</label><input type="number" inputmode="decimal" step="0.01" data-key="refundAmount" value="'+(r.refundAmount||0)+'"></div>'+
+ '<div class="f"><label>购买课时</label><div class="st" style="margin-left:auto"><button data-step="-1">−</button><span id="lc" style="min-width:28px;text-align:center">'+r.lessonCount+'</span><button data-step="1">＋</button></div></div>'+
+ '<div class="f"><label>缴费日期</label><input type="datetime-local" data-key="paymentDate" value="'+toInput(r.paymentDate)+'"></div>'+
+ '<div class="f"><label>缴费方式</label><input type="text" data-key="paymentMethod" value="'+esc(r.paymentMethod)+'" placeholder="可手填"></div>'+chips('paymentMethod',OPT.method)+
+ '<div class="f"><label>校区</label><input type="text" data-key="campus" value="'+esc(r.campus)+'" placeholder="可留空"></div>'+
+ '<div class="f"><label>渠道</label><input type="text" data-key="channel" value="'+esc(r.channel)+'" placeholder="转介绍/美团等"></div>'+chips('channel',OPT.channel)+'</div>'+
+ '<div class="g"><div class="gt">备注</div><textarea data-key="notes" placeholder="可留空">'+esc(r.notes)+'</textarea></div>';
+ $('editBody').querySelectorAll('[data-key]').forEach(function(el){el.addEventListener('input',function(){var k=el.getAttribute('data-key');if(k==='feeAmount'||k==='refundAmount'){r[k]=Number(el.value)||0}else if(k==='paymentDate'){r[k]=new Date(el.value).toISOString()}else{r[k]=el.value}});el.addEventListener('change',function(){if(el.tagName==='SELECT'){r[el.getAttribute('data-key')]=el.value}})});
+ $('editBody').querySelectorAll('[data-chip]').forEach(function(b){b.onclick=function(){var k=b.getAttribute('data-chip');r[k]=b.getAttribute('data-val');var inp=$('editBody').querySelector('input[data-key="'+k+'"]');if(inp)inp.value=r[k]}});
+ $('editBody').querySelectorAll('[data-step]').forEach(function(b){b.onclick=function(){r.lessonCount=Math.max(0,(r.lessonCount||0)+Number(b.getAttribute('data-step')));$('lc').textContent=r.lessonCount}})}
+function saveEdit(){var r=state.editing;if(!r)return;r.studentName=(r.studentName||'').trim()||'未填写姓名';var i=-1;state.records.forEach(function(x,n){if(x.id===r.id)i=n});if(i>=0)state.records[i]=r;else state.records.push(r);save();renderList();closeEdit();toast(i>=0?'已保存修改':'已新增一条登记')}
+
+function monthSummary(y,m){var fee=0,rf=0,items=[];state.records.forEach(function(r){var d=new Date(r.paymentDate);if(d.getFullYear()===y&&d.getMonth()+1===m){fee+=Number(r.feeAmount)||0;rf+=Number(r.refundAmount)||0;items.push(r)}});items.sort(function(a,b){return new Date(b.paymentDate)-new Date(a.paymentDate)});return {fee:fee,rf:rf,net:fee-rf,count:items.length,items:items}}
+function renderStats(){var years=[new Date().getFullYear()];state.records.forEach(function(r){var y=new Date(r.paymentDate).getFullYear();if(years.indexOf(y)<0)years.push(y)});years.sort();var s=monthSummary(state.sy,state.sm);
+ $('statBody').innerHTML='<div class="gt">选择月份</div><div class="yr"><span>年份</span><select id="statYear">'+years.map(function(y){return '<option value="'+y+'"'+(y===state.sy?' selected':'')+'>'+y+'年</option>'}).join('')+'</select></div><div class="months" id="monthGrid">'+[1,2,3,4,5,6,7,8,9,10,11,12].map(function(m){return '<div class="mon'+(m===state.sm?' on':'')+'" data-m="'+m+'">'+m+'月</div>'}).join('')+'</div>'+
+ '<div class="gt" style="margin-top:18px">汇总</div><div class="sc"><div class="srow"><span>缴费合计</span><span class="v">¥'+money(s.fee)+'</span></div><div class="srow"><span>退费合计</span><span class="v'+(s.rf>0?' red':'')+'">¥'+money(s.rf)+'</span></div><div class="srow"><span>净收入</span><span class="v '+(s.net<0?'red':'green')+'">¥'+money(s.net)+'</span></div><div class="srow"><span>记录笔数</span><span class="v">'+s.count+' 笔</span></div></div>'+
+ '<div class="gt" style="margin-top:18px">本月明细</div>'+(s.items.length?s.items.map(function(r){return '<div class="sc"><div class="dt"><div><div class="dn">'+esc(r.studentName)+'</div><div class="dtm">'+dateText(r.paymentDate)+'</div></div><div class="dr"><div>¥'+money(r.feeAmount)+'</div>'+(Number(r.refundAmount)>0?'<div class="red" style="font-size:12px">退 ¥'+money(r.refundAmount)+'</div>':'')+'</div></div></div>'}).join(''):'<p style="color:var(--mu);font-size:13px">这个月没有记录</p>');
+ $('statYear').onchange=function(e){state.sy=Number(e.target.value);renderStats()};
+ $('monthGrid').querySelectorAll('.mon').forEach(function(el){el.onclick=function(){state.sm=Number(el.getAttribute('data-m'));renderStats()}})}
+
+function colIndex(ref){var m=String(ref).match(/^([A-Z]+)(\d+)$/);var s=m?m[1]:'A';var v=0;for(var i=0;i<s.length;i++)v=v*26+(s.charCodeAt(i)-64);return v-1}
+function colLetter(n0){var n=n0+1,s='';while(n>0){var r=(n-1)%26;s=String.fromCharCode(65+r)+s;n=Math.floor((n-1)/26)}return s}
+function xmlDoc(str){return new DOMParser().parseFromString(str,'application/xml')}
+function serialToIso(v){return new Date(Date.UTC(1899,11,30)+Math.round(v*86400000)).toISOString()}
+function isoToSerial(iso){var d=new Date(iso);var u=Date.UTC(d.getFullYear(),d.getMonth(),d.getDate(),d.getHours(),d.getMinutes(),d.getSeconds());return Math.round((u-Date.UTC(1899,11,30))/86400000*86400)/86400}
+
+function parseXlsx(buf){return JSZip.loadAsync(buf).then(function(zip){
+ var g=function(n){var f=zip.file(n);return f?f.async('string'):Promise.resolve(null)};
+ return g('xl/workbook.xml').then(function(wx){
+  if(!wx)throw new Error('不是有效的 xlsx');
+  var wb=xmlDoc(wx);var sheetEl=wb.getElementsByTagName('sheet')[0];var rid=sheetEl.getAttribute('r:id')||sheetEl.getAttribute('id');
+  return g('xl/_rels/workbook.xml.rels').then(function(rx){
+   var path='xl/worksheets/sheet1.xml';
+   if(rx&&rid){var rels=xmlDoc(rx);var list=rels.getElementsByTagName('Relationship');for(var i=0;i<list.length;i++){if(list[i].getAttribute('Id')===rid){var t=list[i].getAttribute('Target')||'';path=t.charAt(0)==='/'?t.slice(1):(t.indexOf('xl/')===0?t:'xl/'+t);break}}}
+   return Promise.all([g(path),g('xl/sharedStrings.xml'),g('xl/styles.xml')]).then(function(rs){
+    var sx=rs[0];if(!sx)throw new Error('找不到工作表');
+    var shared=[];if(rs[1]){var ss=xmlDoc(rs[1]);var sis=ss.getElementsByTagName('si');for(var i=0;i<sis.length;i++){var ts=sis[i].getElementsByTagName('t');var tx='';for(var j=0;j<ts.length;j++)tx+=ts[j].textContent;shared.push(tx)}}
+    var ds={};
+    if(rs[2]){var st=xmlDoc(rs[2]);var cf={};var nf=st.getElementsByTagName('numFmt');for(var i=0;i<nf.length;i++)cf[nf[i].getAttribute('numFmtId')]=nf[i].getAttribute('formatCode')||'';
+     var built={14:1,15:1,16:1,17:1,18:1,19:1,20:1,21:1,22:1,27:1,30:1,36:1,45:1,46:1,47:1,50:1,57:1};
+     var xfs=st.getElementsByTagName('cellXfs')[0];
+     if(xfs){var list2=xfs.getElementsByTagName('xf');for(var k=0;k<list2.length;k++){var id=Number(list2[k].getAttribute('numFmtId')||0);var isD=!!built[id];if(!isD&&cf[id]){isD=/[yd]|h:m/.test(String(cf[id]).toLowerCase())}ds[k]=isD}}}
+    var sheet=xmlDoc(sx);var rowEls=sheet.getElementsByTagName('row');
+    var cellText=function(c){var tp=c.getAttribute('t')||'n';if(tp==='s'){var v=c.getElementsByTagName('v')[0];return shared[Number(v?v.textContent:-1)]||''}if(tp==='inlineStr'){var ts=c.getElementsByTagName('t');var tx='';for(var i=0;i<ts.length;i++)tx+=ts[i].textContent;return tx}var vv=c.getElementsByTagName('v')[0];return vv?vv.textContent:''};
+    var header=[];
+    if(rowEls.length){var cs0=rowEls[0].getElementsByTagName('c');for(var i=0;i<cs0.length;i++)header[colIndex(cs0[i].getAttribute('r'))]=cellText(cs0[i]);for(var i=0;i<header.length;i++)if(header[i]==null)header[i]=''}
+    var rows=[];
+    for(var r=1;r<rowEls.length;r++){var cs=rowEls[r].getElementsByTagName('c');var vals=[];for(var c=0;c<cs.length;c++){var idx=colIndex(cs[c].getAttribute('r'));var sid=cs[c].getAttribute('s');var tp=cs[c].getAttribute('t')||'n';var raw=cellText(cs[c]);var isNum=tp==='n'&&raw!=='';var isD=sid!=null&&ds[sid];vals[idx]=isD&&isNum?{text:serialToIso(Number(raw)||0),date:1}:{text:raw,number:isNum}}for(var i=0;i<vals.length;i++)if(!vals[i])vals[i]={text:''};rows.push(vals)}
+    return {header:header,rows:rows,sheetPath:path,zip:zip}
+   })
+  })
+ })
+})}
+
+var RULES=[['refund',['退费','退款','退钱','返还','实退']],['fee',['缴费金额','缴费','金额','收费','费用','实收']],['serial',['序号','编号']],['name',['姓名','学员','孩子']],['gender',['性别']],['lessons',['课时','节数']],['adultChild',['成人','儿童']],['courseType',['类型','课型','课程']],['status',['老生','新生']],['date',['缴费日期','日期','时间']],['method',['缴费方式','方式','支付']],['sport',['羽毛球','网球','运动']],['campus',['校区','场地','门店']],['channel',['渠道','来源']],['notes',['备注','说明']]];
+var POS=['serial','name','gender','fee','lessons','adultChild','courseType','status','date','method','sport','campus','channel','notes'];
+function layoutOf(h){var map={},used={};RULES.forEach(function(pair){var field=pair[0],kws=pair[1];for(var i=0;i<h.length;i++){var t=(h[i]||'').trim();if(!t)continue;if(field!=='refund'&&used[i])continue;var hit=kws.some(function(k){return t.indexOf(k)>=0});if(!hit)continue;if(field==='date'&&(t.indexOf('方式')>=0||t.indexOf('金额')>=0))continue;if(field==='fee'&&t.indexOf('退')>=0)continue;map[field]=i;used[i]=1;break}});POS.forEach(function(f,i){if(i<h.length&&map[f]===undefined)map[f]=i});return map}
+function parseDate(s){s=String(s||'').trim();if(!s)return null;var d=new Date(s);if(!isNaN(d))return d;var n=Number(s);if(n>20000&&n<60000)return new Date(serialToIso(n));return null}
+function recordsFrom(p){var map=layoutOf(p.header);var out=[];
+ p.rows.forEach(function(row,idx){var v=function(f){var i=map[f];if(i==null||!row[i])return '';return String(row[i].text||'').trim()};
+  var nm=v('name'),dt=v('date'),fe=v('fee');if(!nm&&!dt&&!fe)return;
+  var d=parseDate(dt)||new Date();
+  out.push({id:uid(),serial:Number(v('serial'))||idx+1,studentName:nm,gender:OPT.gender.indexOf(v('gender'))>=0?v('gender'):'男',feeAmount:Number(String(v('fee')).replace(/,/g,''))||0,lessonCount:Number(v('lessons'))||0,adultChild:OPT.adultChild.indexOf(v('adultChild'))>=0?v('adultChild'):'儿童',courseType:OPT.courseType.indexOf(v('courseType'))>=0?v('courseType'):'班课',status:OPT.status.indexOf(v('status'))>=0?v('status'):'新生',paymentDate:d.toISOString(),paymentMethod:v('method'),sport:OPT.sport.indexOf(v('sport'))>=0?v('sport'):'羽毛球',campus:v('campus'),channel:v('channel'),notes:v('notes'),refundAmount:Number(String(v('refund')).replace(/,/g,''))||0})
+ });return out}
+
+function escX(s){return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&apos;')}
+function blankZip(){var zip=new JSZip();var H=['序号','学员姓名','性别','缴费金额','购买课时','成人/儿童','类型（私教课/班课）','老生/新生','缴费日期','缴费方式','羽毛球/网球','校区','渠道','备注','退费金额'];
+ var cells=H.map(function(h,i){return '<c r="'+colLetter(i)+'1" t="inlineStr"><is><t>'+h+'</t></is></c>'}).join('');
+ zip.file('[Content_Types].xml','<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/></Types>');
+ zip.file('_rels/.rels','<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>');
+ zip.file('xl/workbook.xml','<?xml version="1.0" encoding="UTF-8" standalone="yes"?><workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets><sheet name="缴费登记" sheetId="1" r:id="rId1"/></sheets></workbook>');
+ zip.file('xl/_rels/workbook.xml.rels','<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/></Relationships>');
+ zip.file('xl/worksheets/sheet1.xml','<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><dimension ref="A1:O1"/><sheetData><row r="1">'+cells+'</row></sheetData></worksheet>');
+ return zip}
+
+function exportXlsx(){if(!state.records.length){toast('还没有记录可导出');return}
+ var prep=state.template&&state.template.b64?JSZip.loadAsync(Uint8Array.from(atob(state.template.b64),function(c){return c.charCodeAt(0)}).buffer).then(parseXlsx):blankZip().generateAsync({type:'blob'}).then(function(b){return b.arrayBuffer()}).then(parseXlsx);
+ prep.then(function(p){
+  var zip=p.zip,path=p.sheetPath,header=p.header,map=layoutOf(header);
+  return zip.file(path).async('string').then(function(original){
+   var si=original.indexOf('<sheetData>'),ei=original.indexOf('</sheetData>');
+   if(si<0||ei<0)throw new Error('工作表结构异常');
+   var inner=original.slice(si+11,ei);var hm=inner.match(/<row\b[^>]*>[\s\S]*?<\/row>|<row\b[^>]*\/>/);var head=hm?hm[0]:'<row r="1"/>';
+   var ordered=state.records.slice().sort(function(a,b){var d=new Date(a.paymentDate)-new Date(b.paymentDate);return d!==0?d:(a.serial||0)-(b.serial||0)});
+   var rows=ordered.map(function(r,i){var rn=i+2;var vals={};var put=function(f,v,isNum){var idx=map[f];if(idx!=null)vals[idx]={t:v,n:isNum}};
+    put('serial',String(r.serial),1);put('name',r.studentName,0);put('gender',r.gender,0);put('fee',String(r.feeAmount),1);put('lessons',String(r.lessonCount),1);put('adultChild',r.adultChild,0);put('courseType',r.courseType,0);put('status',r.status,0);put('date',String(isoToSerial(r.paymentDate)),1);put('method',r.paymentMethod||'',0);put('sport',r.sport,0);put('campus',r.campus||'',0);put('channel',r.channel||'',0);put('notes',r.notes||'',0);if(map.refund!=null)put('refund',String(r.refundAmount||0),1);
+    var x='<row r="'+rn+'">';Object.keys(vals).map(Number).sort(function(a,b){return a-b}).forEach(function(c){var v=vals[c],ref=colLetter(c)+rn;if(v.n&&String(v.t).trim()!==''){x+='<c r="'+ref+'"><v>'+escX(v.t)+'</v></c>'}else if(v.t!==''){x+='<c r="'+ref+'" t="inlineStr"><is><t xml:space="preserve">'+escX(v.t)+'</t></is></c>'}});x+='</row>';return x});
+   var maxCol=header.length-1;Object.keys(map).forEach(function(k){if(map[k]>maxCol)maxCol=map[k]});
+   var dim='A1:'+colLetter(maxCol)+Math.max(2,rows.length+1);
+   var out=original.slice(0,si+11)+head+rows.join('')+original.slice(ei);
+   out=out.replace(/<dimension ref="[^"]*"\/>/,'<dimension ref="'+dim+'"/>');
+   zip.file(path,out);
+   return zip.generateAsync({type:'blob',compression:'DEFLATE'}).then(function(blob){dl(blob,'缴费登记-'+stamp()+'.xlsx');toast('已导出 Excel')})
+  })
+ }).catch(function(e){console.error(e);toast('导出失败：'+e.message)})}
+
+function exportCsv(){if(!state.records.length){toast('还没有记录可导出');return}
+ var q=function(v){var s=String(v==null?'':v).replace(/"/g,'""');if(/[",\n]/.test(s))s='"'+s+'"';return s};
+ var lines=[['序号','学员姓名','性别','缴费金额','购买课时','成人/儿童','类型（私教课/班课）','老生/新生','缴费日期','缴费方式','羽毛球/网球','校区','渠道','备注','退费金额'].map(q).join(',')];
+ sorted().forEach(function(r){lines.push([r.serial,r.studentName,r.gender,r.feeAmount,r.lessonCount,r.adultChild,r.courseType,r.status,dateText(r.paymentDate),r.paymentMethod,r.sport,r.campus,r.channel,r.notes,r.refundAmount].map(q).join(','))});
+ dl(new Blob(['\ufeff'+lines.join('\r\n')],{type:'text/csv;charset=utf-8'}),'缴费登记-'+stamp()+'.csv');toast('已导出 CSV')}
+
+function stamp(){var d=new Date();return d.getFullYear()+pad(d.getMonth()+1)+pad(d.getDate())+'-'+pad(d.getHours())+pad(d.getMinutes())+pad(d.getSeconds())}
+function dl(blob,name){var u=URL.createObjectURL(blob);var a=document.createElement('a');a.href=u;a.download=name;document.body.appendChild(a);a.click();setTimeout(function(){URL.revokeObjectURL(u);a.remove()},1500)}
+
+function bind(){
+ $('addBtn').onclick=function(){openEdit(null)};
+ $('editCancel').onclick=closeEdit;
+ $('editSave').onclick=saveEdit;
+ $('editMask').onclick=function(e){if(e.target===$('editMask'))closeEdit()};
+ $('statBtn').onclick=function(){if(!state.records.length){toast('还没有记录');return}renderStats();$('statMask').classList.add('on')};
+ $('statClose').onclick=function(){$('statMask').classList.remove('on')};
+ $('statMask').onclick=function(e){if(e.target===$('statMask'))$('statMask').classList.remove('on')};
+ $('menuBtn').onclick=function(){$('templateState').textContent=state.template?(state.template.name||'已导入'):'未导入';$('clearTplRow').classList.toggle('hide',!state.template);$('menuMask').classList.add('on')};
+ $('menuClose').onclick=function(){$('menuMask').classList.remove('on')};
+ $('menuMask').onclick=function(e){if(e.target===$('menuMask'))$('menuMask').classList.remove('on')};
+ $('importBtn').onclick=function(){$('fileInput').click()};
+ $('exportXlsxBtn').onclick=function(){exportXlsx();$('menuMask').classList.remove('on')};
+ $('exportCsvBtn').onclick=function(){exportCsv();$('menuMask').classList.remove('on')};
+ $('clearTplBtn').onclick=function(){state.template=null;localStorage.removeItem(LS_T);$('clearTplRow').classList.add('hide');$('templateState').textContent='未导入';toast('已解除导出模板，之后导出用标准 15 列')};
+ $('searchInput').oninput=function(){state.search=this.value;$('clearSearch').classList.toggle('hide',!state.search);renderList()};
+ $('clearSearch').onclick=function(){state.search='';$('searchInput').value='';$('clearSearch').classList.add('hide');renderList()};
+ $('fileInput').onchange=function(){var f=this.files[0];this.value='';if(!f)return;
+  f.arrayBuffer().then(function(buf){return parseXlsx(buf).then(function(p){var imported=recordsFrom(p);if(!imported.length){toast('这张表里没读到数据（第 1 行表头、第 2 行起是记录）');return}
+   var bytes=new Uint8Array(buf),bin='',ch=0x8000;for(var i=0;i<bytes.length;i+=ch){bin+=String.fromCharCode.apply(null,bytes.subarray(i,i+ch))}
+   saveTpl(f.name,btoa(bin));
+   if(!state.records.length){state.records=imported.map(function(r,i){r.serial=i+1;return r});save();renderList();toast('已导入 '+imported.length+' 条记录，原表已保存为导出模板');$('menuMask').classList.remove('on');return}
+   var rep=confirm('当前已有 '+state.records.length+' 条记录。\n\n确定＝替换为导入的表；取消＝追加到现有记录');
+   if(rep){state.records=imported.map(function(r,i){r.serial=i+1;return r})}else{var base=state.records.length;imported.forEach(function(r,i){r.serial=base+i+1});state.records=state.records.concat(imported)}
+   save();renderList();toast(rep?'已替换为 '+imported.length+' 条记录':'已追加 '+imported.length+' 条记录');$('menuMask').classList.remove('on')})}).catch(function(e){console.error(e);toast('导入失败：'+e.message)})};
+}
+
+function pwa(){
+ var tip=$('iosTip');
+ var ios=/iphone|ipad|ipod/i.test(navigator.userAgent);
+ var standalone=(window.matchMedia&&window.matchMedia('(display-mode: standalone)').matches)||navigator.standalone===true;
+ var off=false;try{off=localStorage.getItem('tf_tip_off')==='1'}catch(e){}
+ if(ios&&!standalone&&!off&&tip){tip.classList.remove('hide');document.body.style.paddingTop='38px'}
+ if(tip){$('tipClose').onclick=function(){tip.classList.add('hide');document.body.style.paddingTop='';try{localStorage.setItem('tf_tip_off','1')}catch(e){}}}
+ if('serviceWorker' in navigator){window.addEventListener('load',function(){navigator.serviceWorker.register('./sw.js',{scope:'./'}).catch(function(){})})}
+}
+
+load();bind();renderList();pwa();
+</script>
 </body>
 </html>
