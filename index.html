@@ -19,7 +19,9 @@
 html,body{margin:0}
 body{font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Noto Sans SC","Microsoft YaHei",sans-serif;background:var(--bg);color:var(--tx);font-size:15px;padding-bottom:calc(84px + env(safe-area-inset-bottom))}
 header{position:sticky;top:0;z-index:20;background:rgba(242,244,247,.94);backdrop-filter:blur(12px);padding:calc(10px + env(safe-area-inset-top)) 16px 10px;display:flex;align-items:center;gap:8px;border-bottom:1px solid var(--ln)}
-header h1{font-size:19px;margin:0;flex:1}
+header .ttl{flex:1;min-width:0}
+header h1{font-size:19px;margin:0}
+.sub-t{font-size:11px;color:var(--mu);margin-top:2px;letter-spacing:.2px}
 .ib{border:none;background:transparent;font-size:19px;color:var(--tx);width:38px;height:38px;border-radius:50%;display:grid;place-items:center;cursor:pointer}
 .ib:active{background:#e6ebf1}
 .list{padding:8px 12px 0}
@@ -87,7 +89,7 @@ header h1{font-size:19px;margin:0;flex:1}
 </head>
 <body>
 <div class="tip hide" id="iosTip">点下方 <b>分享 ⤴</b> → “添加到主屏幕”，以后断网也能用<button id="tipClose">知道了</button></div>
-<header><h1>缴费登记</h1><button class="ib" id="menuBtn" title="导入导出">⇅</button></header>
+<header><div class="ttl"><h1>缴费登记</h1><div class="sub-t">🔒 数据仅在本地处理，不会上传</div></div><button class="ib" id="menuBtn" title="导入导出">⇅</button></header>
 <main id="listWrap" class="list"></main>
 <div class="bottom">
   <div class="sr"><span>🔍</span><input id="searchInput" type="text" placeholder="搜索姓名、校区或渠道"><button class="cl hide" id="clearSearch">✕</button></div>
@@ -118,7 +120,7 @@ header h1{font-size:19px;margin:0;flex:1}
     <p style="font-size:12px;color:var(--mu);line-height:1.6;margin:12px 0 0">导入：把你表里的表头和格式当成导出模板（可以只有表头，也可以自动读出表里的记录），数据只存在这台设备。<br>导出：套模板生成新文件，原文件不会被改动。</p>
     <div class="g" style="margin-top:18px">
       <div class="gt">关于</div>
-      <div class="f"><label>当前版本</label><span id="verText" style="margin-left:auto;color:var(--mu);font-size:13px">v3.3</span></div>
+      <div class="f"><label>当前版本</label><span id="verText" style="margin-left:auto;color:var(--mu);font-size:13px">v3.4</span></div>
       <div class="f"><label>检查更新</label><button class="tb" id="reloadBtn">刷新到最新版</button></div>
     </div>
     <p style="font-size:12px;color:var(--mu);line-height:1.6;margin:8px 0 0">桌面图标没有刷新按钮，遇到页面异常或出新版时，点这里重载。记录全在本机，刷新不会丢。</p>
@@ -129,7 +131,7 @@ header h1{font-size:19px;margin:0;flex:1}
 <div class="toast" id="toast"></div>
 <script src="jszip.min.js?v=2"></script>
 <script>
-var APP_VER='v3.3';
+var APP_VER='v3.4';
 var LS_R='tf_records_v1',LS_T='tf_template_v1';
 var state={records:[],template:null,search:'',editing:null,sy:new Date().getFullYear(),sm:new Date().getMonth()+1};
 var OPT={gender:['男','女'],adultChild:['成人','儿童'],courseType:['私教课','班课'],status:['老生','新生'],sport:['羽毛球','网球'],method:['微信','支付宝','现金','银行卡','其他'],channel:['转介绍','美团','大众点评','抖音','其他']};
