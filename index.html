@@ -69,6 +69,15 @@ header h1{font-size:19px;margin:0}
 .months{display:grid;grid-template-columns:repeat(6,1fr);gap:6px;margin-top:10px}
 .mon{text-align:center;padding:9px 0;border-radius:9px;background:#EEF1F4;font-size:13px;cursor:pointer;user-select:none}
 .mon.on{background:var(--p);color:#fff;font-weight:600}
+.mon.dimv{opacity:.45}
+.monbar{display:flex;gap:6px;overflow-x:auto;padding:8px 12px 0;-webkit-overflow-scrolling:touch}
+.monbar::-webkit-scrollbar{display:none}
+.mc{flex:0 0 auto;border:1px solid var(--ln);background:#fff;border-radius:15px;padding:5px 12px;font-size:12.5px;color:var(--mu);font-family:inherit;cursor:pointer}
+.mc.on{background:var(--p);border-color:var(--p);color:#fff;font-weight:600}
+.ybtn{margin-left:auto;border:1px solid var(--ln);background:#fff;border-radius:12px;padding:5px 12px;font-size:13px;font-family:inherit;color:var(--tx);cursor:pointer}
+.ybtn.on{background:var(--p);border-color:var(--p);color:#fff;font-weight:600}
+.xbtn{display:block;width:100%;margin-top:10px;border:none;border-radius:12px;background:var(--p);color:#fff;font-size:14px;font-weight:600;padding:11px 0;font-family:inherit;cursor:pointer}
+.xbtn:active{background:var(--pd)}
 .sc{background:#F7F9FB;border:1px solid var(--ln);border-radius:12px;padding:4px 14px;margin-top:10px}
 .srow{display:flex;align-items:center;padding:10px 0;border-bottom:1px solid var(--ln);font-size:15px}
 .srow:last-child{border-bottom:none}
@@ -90,6 +99,7 @@ header h1{font-size:19px;margin:0}
 <body>
 <div class="tip hide" id="iosTip">点下方 <b>分享 ⤴</b> → “添加到主屏幕”，以后断网也能用<button id="tipClose">知道了</button></div>
 <header><div class="ttl"><h1>缴费登记</h1><div class="sub-t">🔒 数据仅在本地处理，不会上传</div></div><button class="ib" id="menuBtn" title="导入导出">⇅</button></header>
+<div class="monbar hide" id="monBar"></div>
 <main id="listWrap" class="list"></main>
 <div class="bottom">
   <div class="sr"><span>🔍</span><input id="searchInput" type="text" placeholder="搜索姓名、校区或渠道"><button class="cl hide" id="clearSearch">✕</button></div>
@@ -122,7 +132,7 @@ header h1{font-size:19px;margin:0}
     <p style="font-size:12px;color:var(--mu);line-height:1.6;margin:12px 0 0">导入：把你表里的表头和格式当成导出模板（可以只有表头，也可以自动读出表里的记录），数据只存在这台设备。<br>自动备份：每次保存或导入后，本机自动重新生成一份 xlsx 快照；点“保存到文件”会弹出保存位置（iPhone 上选“存储到文件”即可自己挑文件夹）。<br>导出：套模板生成新文件，原文件不会被改动。</p>
     <div class="g" style="margin-top:18px">
       <div class="gt">关于</div>
-      <div class="f"><label>当前版本</label><span id="verText" style="margin-left:auto;color:var(--mu);font-size:13px">v3.7</span></div>
+      <div class="f"><label>当前版本</label><span id="verText" style="margin-left:auto;color:var(--mu);font-size:13px">v3.8</span></div>
       <div class="f"><label>检查更新</label><button class="tb" id="reloadBtn">刷新到最新版</button></div>
     </div>
     <p style="font-size:12px;color:var(--mu);line-height:1.6;margin:8px 0 0">桌面图标没有刷新按钮，遇到页面异常或出新版时，点这里重载。记录全在本机，刷新不会丢。</p>
@@ -133,9 +143,9 @@ header h1{font-size:19px;margin:0}
 <div class="toast" id="toast"></div>
 <script src="jszip.min.js?v=2"></script>
 <script>
-var APP_VER='v3.7';
+var APP_VER='v3.8';
 var LS_R='tf_records_v1',LS_T='tf_template_v1';
-var state={records:[],template:null,search:'',editing:null,sy:new Date().getFullYear(),sm:new Date().getMonth()+1};
+var state={records:[],template:null,search:'',editing:null,filterMonth:'',allYear:false,sy:new Date().getFullYear(),sm:new Date().getMonth()+1};
 var OPT={gender:['男','女'],adultChild:['成人','儿童'],courseType:['私教课','班课'],status:['老生','新生'],sport:['羽毛球','网球'],method:['微信','支付宝','现金','银行卡','其他'],channel:['转介绍','美团','大众点评','抖音','其他']};
 function $(id){return document.getElementById(id)}
 function uid(){return Date.now().toString(36)+Math.random().toString(36).slice(2,6)}
@@ -153,9 +163,20 @@ function save(){try{localStorage.setItem(LS_R,JSON.stringify(state.records))}cat
 function saveTpl(name,b64){state.template={name:name,b64:b64};try{localStorage.setItem(LS_T,JSON.stringify(state.template))}catch(e){toast('模板太大存不下，仅本次有效')}}
 
 function sorted(){var l=state.records.slice();l.sort(function(a,b){var d=new Date(b.paymentDate)-new Date(a.paymentDate);return d!==0?d:(b.serial||0)-(a.serial||0)});return l}
-function visible(){var k=state.search.trim().toLowerCase();var l=sorted();if(!k)return l;return l.filter(function(r){return (r.studentName||'').toLowerCase().indexOf(k)>=0||(r.campus||'').toLowerCase().indexOf(k)>=0||(r.channel||'').toLowerCase().indexOf(k)>=0})}
-function renderList(){var w=$('listWrap');var l=visible();$('statBtn').disabled=state.records.length===0;
- if(!l.length){w.innerHTML=state.records.length===0?'<div class="empty"><div class="big">🗂️</div><div style="font-weight:600;color:#11181C">暂无记录</div><p>点底部的 ＋ 新增第一条登记，数据只存在这台设备。</p><p>也可以从右上角 ⇅ 导入你自己的 Excel 表继续记。</p></div>':'<div class="empty"><div class="big">🔍</div><p>没找到匹配的记录</p></div>';return}
+function mkey(iso){var d=new Date(iso);return d.getFullYear()+'-'+pad(d.getMonth()+1)}
+function monthKeys(){var ks={};state.records.forEach(function(r){ks[mkey(r.paymentDate)]=1});return Object.keys(ks).sort().reverse()}
+function recsOfMonth(k){return sorted().filter(function(r){return mkey(r.paymentDate)===k})}
+function visible(){var k=state.search.trim().toLowerCase();var l=sorted();
+ if(state.filterMonth)l=l.filter(function(r){return mkey(r.paymentDate)===state.filterMonth});
+ if(!k)return l;return l.filter(function(r){return (r.studentName||'').toLowerCase().indexOf(k)>=0||(r.campus||'').toLowerCase().indexOf(k)>=0||(r.channel||'').toLowerCase().indexOf(k)>=0})}
+function renderMonBar(){var bar=$('monBar');var ks=monthKeys();
+ if(state.records.length<1){bar.classList.add('hide');return}
+ var html='<button class="mc'+(state.filterMonth?'':' on')+'" data-m="">全部</button>';
+ ks.forEach(function(k){html+='<button class="mc'+(state.filterMonth===k?' on':'')+'" data-m="'+k+'">'+k.replace('-','年')+'月</button>'});
+ bar.innerHTML=html;bar.classList.remove('hide');
+ bar.querySelectorAll('.mc').forEach(function(b){b.onclick=function(){state.filterMonth=b.getAttribute('data-m');renderList()}})}
+function renderList(){renderMonBar();var w=$('listWrap');var l=visible();$('statBtn').disabled=state.records.length===0;
+ if(!l.length){w.innerHTML=state.records.length===0?'<div class="empty"><div class="big">🗂️</div><div style="font-weight:600;color:#11181C">暂无记录</div><p>点底部的 ＋ 新增第一条登记，数据只存在这台设备。</p><p>也可以从右上角 ⇅ 导入你自己的 Excel 表继续记。</p></div>':'<div class="empty"><div class="big">🔍</div><p>'+(state.filterMonth&&!state.search?'这个月还没有记录':'没找到匹配的记录')+'</p></div>';return}
  w.innerHTML=l.map(function(r){return '<div class="row" data-id="'+r.id+'"><div class="main"><div class="nm">'+esc(r.studentName||'未填写姓名')+' <span class="bg">'+esc(r.adultChild||'')+esc(r.courseType||'')+'</span></div><div class="sub">'+dateText(r.paymentDate)+' · '+esc(r.sport||'')+(r.campus?' · '+esc(r.campus):'')+(r.paymentMethod?' · '+esc(r.paymentMethod):'')+'</div></div><div><div class="fee">¥'+money(r.feeAmount)+'</div>'+(Number(r.refundAmount)>0?'<div class="rf">退 ¥'+money(r.refundAmount)+'</div>':'')+'</div></div>'}).join('');
  w.querySelectorAll('.row').forEach(function(el){el.onclick=function(){openEdit(el.getAttribute('data-id'))}})}
 
@@ -178,15 +199,20 @@ function renderEdit(){var r=state.editing;var isNew=!state.records.some(function
  $('editBody').querySelectorAll('[data-key]').forEach(function(el){el.addEventListener('input',function(){var k=el.getAttribute('data-key');if(k==='feeAmount'||k==='refundAmount'){r[k]=toNum(el.value)}else if(k==='paymentDate'){r[k]=new Date(el.value).toISOString()}else{r[k]=el.value}});el.addEventListener('change',function(){if(el.tagName==='SELECT'){r[el.getAttribute('data-key')]=el.value}})});
  $('editBody').querySelectorAll('[data-chip]').forEach(function(b){b.onclick=function(){var k=b.getAttribute('data-chip');r[k]=b.getAttribute('data-val');var inp=$('editBody').querySelector('input[data-key="'+k+'"]');if(inp)inp.value=r[k]}});
  $('editBody').querySelectorAll('[data-step]').forEach(function(b){b.onclick=function(){r.lessonCount=Math.max(0,(r.lessonCount||0)+Number(b.getAttribute('data-step')));$('lc').textContent=r.lessonCount}})}
-function saveEdit(){var r=state.editing;if(!r)return;r.studentName=(r.studentName||'').trim()||'未填写姓名';var i=-1;state.records.forEach(function(x,n){if(x.id===r.id)i=n});if(i>=0)state.records[i]=r;else state.records.push(r);save();renderList();closeEdit();toast(i>=0?'已保存修改':'已新增一条登记')}
+function saveEdit(){var r=state.editing;if(!r)return;r.studentName=(r.studentName||'').trim()||'未填写姓名';var i=-1;state.records.forEach(function(x,n){if(x.id===r.id)i=n});if(i>=0){state.records[i]=r}else{state.records.push(r)}if(state.filterMonth&&mkey(r.paymentDate)!==state.filterMonth)state.filterMonth='';save();renderList();closeEdit();toast(i>=0?'已保存修改':'已新增一条登记')}
 
-function monthSummary(y,m){var fee=0,rf=0,items=[];state.records.forEach(function(r){var d=new Date(r.paymentDate);if(d.getFullYear()===y&&d.getMonth()+1===m){fee+=Number(r.feeAmount)||0;rf+=Number(r.refundAmount)||0;items.push(r)}});items.sort(function(a,b){return new Date(b.paymentDate)-new Date(a.paymentDate)});return {fee:fee,rf:rf,net:fee-rf,count:items.length,items:items}}
-function renderStats(){var years=[new Date().getFullYear()];state.records.forEach(function(r){var y=new Date(r.paymentDate).getFullYear();if(years.indexOf(y)<0)years.push(y)});years.sort();var s=monthSummary(state.sy,state.sm);
- $('statBody').innerHTML='<div class="gt">选择月份</div><div class="yr"><span>年份</span><select id="statYear">'+years.map(function(y){return '<option value="'+y+'"'+(y===state.sy?' selected':'')+'>'+y+'年</option>'}).join('')+'</select></div><div class="months" id="monthGrid">'+[1,2,3,4,5,6,7,8,9,10,11,12].map(function(m){return '<div class="mon'+(m===state.sm?' on':'')+'" data-m="'+m+'">'+m+'月</div>'}).join('')+'</div>'+
- '<div class="gt" style="margin-top:18px">汇总</div><div class="sc"><div class="srow"><span>缴费合计</span><span class="v">¥'+money(s.fee)+'</span></div><div class="srow"><span>退费合计</span><span class="v'+(s.rf>0?' red':'')+'">¥'+money(s.rf)+'</span></div><div class="srow"><span>净收入</span><span class="v '+(s.net<0?'red':'green')+'">¥'+money(s.net)+'</span></div><div class="srow"><span>记录笔数</span><span class="v">'+s.count+' 笔</span></div></div>'+
- '<div class="gt" style="margin-top:18px">本月明细</div>'+(s.items.length?s.items.map(function(r){return '<div class="sc"><div class="dt"><div><div class="dn">'+esc(r.studentName)+'</div><div class="dtm">'+dateText(r.paymentDate)+'</div></div><div class="dr"><div>¥'+money(r.feeAmount)+'</div>'+(Number(r.refundAmount)>0?'<div class="red" style="font-size:12px">退 ¥'+money(r.refundAmount)+'</div>':'')+'</div></div></div>'}).join(''):'<p style="color:var(--mu);font-size:13px">这个月没有记录</p>');
+function monthSummary(y,m){var fee=0,rf=0,items=[];state.records.forEach(function(r){var d=new Date(r.paymentDate);if(d.getFullYear()===y&&(m===0||d.getMonth()+1===m)){fee+=Number(r.feeAmount)||0;rf+=Number(r.refundAmount)||0;items.push(r)}});items.sort(function(a,b){return new Date(b.paymentDate)-new Date(a.paymentDate)});return {fee:fee,rf:rf,net:fee-rf,count:items.length,items:items}}
+function renderStats(){var years=[new Date().getFullYear()];state.records.forEach(function(r){var y=new Date(r.paymentDate).getFullYear();if(years.indexOf(y)<0)years.push(y)});years.sort();var s=monthSummary(state.sy,state.allYear?0:state.sm);
+ var label=state.allYear?('全年 '+state.sy+'年'):(state.sy+'年'+state.sm+'月');
+ $('statBody').innerHTML='<div class="gt">统计范围</div><div class="yr"><span>年份</span><select id="statYear">'+years.map(function(y){return '<option value="'+y+'"'+(y===state.sy?' selected':'')+'>'+y+'年</option>'}).join('')+'</select><button class="ybtn'+(state.allYear?' on':'')+'" id="allYearBtn">'+(state.allYear?'全年 ✓':'选全年')+'</button></div>'+
+ '<div class="months'+(state.allYear?' dimv':'')+'" id="monthGrid">'+[1,2,3,4,5,6,7,8,9,10,11,12].map(function(m){return '<div class="mon'+((!state.allYear&&m===state.sm)?' on':'')+'" data-m="'+m+'">'+m+'月</div>'}).join('')+'</div>'+
+ '<div class="gt" style="margin-top:18px">汇总 · '+label+'</div><div class="sc"><div class="srow"><span>缴费合计</span><span class="v">¥'+money(s.fee)+'</span></div><div class="srow"><span>退费合计</span><span class="v'+(s.rf>0?' red':'')+'">¥'+money(s.rf)+'</span></div><div class="srow"><span>净收入</span><span class="v '+(s.net<0?'red':'green')+'">¥'+money(s.net)+'</span></div><div class="srow"><span>记录笔数</span><span class="v">'+s.count+' 笔</span></div></div>'+
+ '<button class="xbtn" id="statExport">⬇ 导出'+label+'（单独存一份表格）</button>'+
+ '<div class="gt" style="margin-top:18px">'+(state.allYear?'全年明细':'本月明细')+'</div>'+(s.items.length?s.items.map(function(r){return '<div class="sc"><div class="dt"><div><div class="dn">'+esc(r.studentName)+'</div><div class="dtm">'+dateText(r.paymentDate)+'</div></div><div class="dr"><div>¥'+money(r.feeAmount)+'</div>'+(Number(r.refundAmount)>0?'<div class="red" style="font-size:12px">退 ¥'+money(r.refundAmount)+'</div>':'')+'</div></div></div>'}).join(''):'<p style="color:var(--mu);font-size:13px">'+(state.allYear?'这一年还没有记录':'这个月没有记录')+'</p>');
  $('statYear').onchange=function(e){state.sy=Number(e.target.value);renderStats()};
- $('monthGrid').querySelectorAll('.mon').forEach(function(el){el.onclick=function(){state.sm=Number(el.getAttribute('data-m'));renderStats()}})}
+ $('allYearBtn').onclick=function(){state.allYear=!state.allYear;renderStats()};
+ $('statExport').onclick=function(){exportStat()};
+ $('monthGrid').querySelectorAll('.mon').forEach(function(el){el.onclick=function(){state.allYear=false;state.sm=Number(el.getAttribute('data-m'));renderStats()}})}
 
 function colIndex(ref){var m=String(ref).match(/^([A-Z]+)(\d+)$/);var s=m?m[1]:'A';var v=0;for(var i=0;i<s.length;i++)v=v*26+(s.charCodeAt(i)-64);return v-1}
 function colLetter(n0){var n=n0+1,s='';while(n>0){var r=(n-1)%26;s=String.fromCharCode(65+r)+s;n=Math.floor((n-1)/26)}return s}
@@ -256,9 +282,10 @@ function blankZip(){var zip=new JSZip();var H=['序号','学员姓名','性别',
  zip.file('xl/worksheets/sheet1.xml','<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><dimension ref="A1:O1"/><sheetData><row r="1">'+cells+'</row></sheetData></worksheet>');
  return zip}
 
-function buildXlsxBlob(){
- if(!state.records.length)return Promise.reject(new Error('还没有记录可导出'));
- if(!window.JSZip)return new Promise(function(res,rej){needZip(function(){buildXlsxBlob().then(res,rej)})});
+function buildXlsxBlob(list){
+ list=list||state.records;
+ if(!list.length)return Promise.reject(new Error('还没有记录可导出'));
+ if(!window.JSZip)return new Promise(function(res,rej){needZip(function(){buildXlsxBlob(list).then(res,rej)})});
  var prep=state.template&&state.template.b64
   ? JSZip.loadAsync(Uint8Array.from(atob(state.template.b64),function(c){return c.charCodeAt(0)}).buffer).then(parseZip)
   : blankZip().generateAsync({type:'blob'}).then(function(b){return b.arrayBuffer()}).then(parseXlsx);
@@ -271,7 +298,7 @@ function buildXlsxBlob(){
    var styleOf={};
    var rws=inner.match(/<row\b[^>]*r="(\d+)"[^>]*>[\s\S]*?<\/row>/g)||[];
    for(var ri=0;ri<rws.length;ri++){var rm=/<row\b[^>]*r="(\d+)"/.exec(rws[ri]);if(rm&&Number(rm[1])>=2){var cs=rws[ri].match(/<c\b[^>]*>/g)||[];for(var ci=0;ci<cs.length;ci++){var rf=/\br="([A-Z]+)\d+"/.exec(cs[ci]);var sm=/(?:^|\s)s="(\d+)"/.exec(cs[ci]);if(rf&&sm)styleOf[colIndex(rf[1])]=sm[1]}break}}
-   var ordered=state.records.slice().sort(function(a,b){var d=new Date(a.paymentDate)-new Date(b.paymentDate);return d!==0?d:(a.serial||0)-(b.serial||0)});
+   var ordered=list.slice().sort(function(a,b){var d=new Date(a.paymentDate)-new Date(b.paymentDate);return d!==0?d:(a.serial||0)-(b.serial||0)});
    var rows=ordered.map(function(r,i){var rn=i+2;var vals={};var put=function(f,v,isNum){var idx=map[f];if(idx!=null)vals[idx]={t:v,n:isNum}};
     put('serial',String(r.serial),1);put('name',r.studentName,0);put('gender',r.gender,0);put('fee',String(r.feeAmount),1);put('lessons',String(r.lessonCount),1);put('adultChild',r.adultChild,0);put('courseType',r.courseType,0);put('status',r.status,0);put('date',String(isoToSerial(r.paymentDate)),1);put('method',r.paymentMethod||'',0);put('sport',r.sport,0);put('campus',r.campus||'',0);put('channel',r.channel||'',0);put('notes',r.notes||'',0);if(map.refund!=null)put('refund',String(r.refundAmount||0),1);
     var x='<row r="'+rn+'">';Object.keys(vals).map(Number).sort(function(a,b){return a-b}).forEach(function(c){var v=vals[c],ref=colLetter(c)+rn;var st=styleOf[c]!=null?' s="'+styleOf[c]+'"':'';if(v.n&&String(v.t).trim()!==''){x+='<c r="'+ref+'"'+st+'><v>'+escX(v.t)+'</v></c>'}else if(v.t!==''){x+='<c r="'+ref+'"'+st+' t="inlineStr"><is><t xml:space="preserve">'+escX(v.t)+'</t></is></c>'}});x+='</row>';return x});
@@ -283,8 +310,12 @@ function buildXlsxBlob(){
    return zip.generateAsync({type:'blob',compression:'DEFLATE'})
   })
  })}
-function exportXlsx(){if(!state.records.length){toast('还没有记录可导出');return}
- buildXlsxBlob().then(function(blob){saveBlob(blob,'缴费登记-'+stamp()+'.xlsx')}).catch(function(e){console.error(e);toast('导出失败：'+e.message)})}
+function exportXlsx(list,name){var l=list||state.records;if(!l.length){toast('该范围还没有记录可导出');return}
+ buildXlsxBlob(l).then(function(blob){saveBlob(blob,name||('缴费登记-'+stamp()+'.xlsx'))}).catch(function(e){console.error(e);toast('导出失败：'+e.message)})}
+function exportStat(){var l=state.allYear?state.records.filter(function(r){return new Date(r.paymentDate).getFullYear()===state.sy}):state.records.filter(function(r){return mkey(r.paymentDate)===state.sy+'-'+pad(state.sm)});
+ if(!l.length){toast('这个范围还没有记录');return}
+ var name=state.allYear?('缴费登记-'+state.sy+'全年.xlsx'):('缴费登记-'+state.sy+'-'+pad(state.sm)+'.xlsx');
+ exportXlsx(l,name);toast('正在导出，共 '+l.length+' 笔')}
 
 /* ===== 自动备份：每次保存/导入后，把整份数据生成 xlsx 快照存进本机 IndexedDB ===== */
 var IDB_NAME='tf_idb_v1',IDB_STORE='bak',idbP=null,bakTimer=null;
