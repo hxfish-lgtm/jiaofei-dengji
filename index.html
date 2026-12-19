@@ -115,25 +115,27 @@ header h1{font-size:19px;margin:0;flex:1}
       <div class="f"><label>当前模板</label><span id="templateState" style="margin-left:auto;color:var(--mu);font-size:13px">未导入</span></div>
       <div class="f hide" id="clearTplRow"><label>解除导出模板</label><button class="tb" style="color:var(--dg)" id="clearTplBtn">解除</button></div>
     </div>
-    <p style="font-size:12px;color:var(--mu);line-height:1.6;margin:12px 0 0">导入：把你表里的表头和格式当成导出模板，数据只存在这台设备。<br>导出：套模板生成新文件，原文件不会被改动。</p>
+    <p style="font-size:12px;color:var(--mu);line-height:1.6;margin:12px 0 0">导入：把你表里的表头和格式当成导出模板（可以只有表头，也可以自动读出表里的记录），数据只存在这台设备。<br>导出：套模板生成新文件，原文件不会被改动。</p>
   </div>
 </div></div>
 
 <input type="file" id="fileInput" accept=".xlsx" class="hide">
 <div class="toast" id="toast"></div>
-<script src="https://fastly.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js"></script>
+<script src="jszip.min.js"></script>
 <script>
 var LS_R='tf_records_v1',LS_T='tf_template_v1';
 var state={records:[],template:null,search:'',editing:null,sy:new Date().getFullYear(),sm:new Date().getMonth()+1};
 var OPT={gender:['男','女'],adultChild:['成人','儿童'],courseType:['私教课','班课'],status:['老生','新生'],sport:['羽毛球','网球'],method:['微信','支付宝','现金','银行卡','其他'],channel:['转介绍','美团','大众点评','抖音','其他']};
 function $(id){return document.getElementById(id)}
 function uid(){return Date.now().toString(36)+Math.random().toString(36).slice(2,6)}
-function toast(m){var e=$('toast');e.textContent=m;e.classList.add('on');clearTimeout(e._t);e._t=setTimeout(function(){e.classList.remove('on')},2200)}
+function toast(m){var e=$('toast');e.textContent=m;e.classList.add('on');clearTimeout(e._t);e._t=setTimeout(function(){e.classList.remove('on')},2400)}
 function money(v){var n=Number(v)||0;var s=Number.isInteger(n)?String(n):n.toFixed(2);var a=s.split('.');var i=a[0].replace(/\B(?=(\d{3})+(?!\d))/g,',');return a[1]?i+'.'+a[1]:i}
 function pad(n){return n<10?'0'+n:''+n}
 function dateText(iso){var d=new Date(iso);return d.getFullYear()+'/'+pad(d.getMonth()+1)+'/'+pad(d.getDate())+' '+pad(d.getHours())+':'+pad(d.getMinutes())}
 function toInput(iso){var d=new Date(iso);return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate())+'T'+pad(d.getHours())+':'+pad(d.getMinutes())}
 function esc(s){return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;')}
+function toNum(v){var s=String(v==null?'':v).replace(/[\s,\u00a0]/g,'');s=s.replace(/[\uffe5\u00a5\u5143]/g,'');s=s.replace(/\uff0c/g,'');var neg=false;if(/^\(.+\)$/.test(s)){neg=true;s=s.slice(1,-1)}var n=parseFloat(s);if(isNaN(n))return 0;return neg?-n:n}
+function needZip(cb){if(window.JSZip){cb();return}var s=document.createElement('script');s.src='https://fastly.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js';s.onload=function(){cb()};s.onerror=function(){toast('xlsx 组件没加载成功，请联网刷新页面后再试')};document.head.appendChild(s)}
 
 function load(){try{var r=localStorage.getItem(LS_R);state.records=r?JSON.parse(r):[]}catch(e){state.records=[]}try{var t=localStorage.getItem(LS_T);state.template=t?JSON.parse(t):null}catch(e){state.template=null}}
 function save(){try{localStorage.setItem(LS_R,JSON.stringify(state.records))}catch(e){toast('本机缓存写入失败，空间可能不足')}}
@@ -162,7 +164,7 @@ function renderEdit(){var r=state.editing;var isNew=!state.records.some(function
  '<div class="f"><label>校区</label><input type="text" data-key="campus" value="'+esc(r.campus)+'" placeholder="可留空"></div>'+
  '<div class="f"><label>渠道</label><input type="text" data-key="channel" value="'+esc(r.channel)+'" placeholder="转介绍/美团等"></div>'+chips('channel',OPT.channel)+'</div>'+
  '<div class="g"><div class="gt">备注</div><textarea data-key="notes" placeholder="可留空">'+esc(r.notes)+'</textarea></div>';
- $('editBody').querySelectorAll('[data-key]').forEach(function(el){el.addEventListener('input',function(){var k=el.getAttribute('data-key');if(k==='feeAmount'||k==='refundAmount'){r[k]=Number(el.value)||0}else if(k==='paymentDate'){r[k]=new Date(el.value).toISOString()}else{r[k]=el.value}});el.addEventListener('change',function(){if(el.tagName==='SELECT'){r[el.getAttribute('data-key')]=el.value}})});
+ $('editBody').querySelectorAll('[data-key]').forEach(function(el){el.addEventListener('input',function(){var k=el.getAttribute('data-key');if(k==='feeAmount'||k==='refundAmount'){r[k]=toNum(el.value)}else if(k==='paymentDate'){r[k]=new Date(el.value).toISOString()}else{r[k]=el.value}});el.addEventListener('change',function(){if(el.tagName==='SELECT'){r[el.getAttribute('data-key')]=el.value}})});
  $('editBody').querySelectorAll('[data-chip]').forEach(function(b){b.onclick=function(){var k=b.getAttribute('data-chip');r[k]=b.getAttribute('data-val');var inp=$('editBody').querySelector('input[data-key="'+k+'"]');if(inp)inp.value=r[k]}});
  $('editBody').querySelectorAll('[data-step]').forEach(function(b){b.onclick=function(){r.lessonCount=Math.max(0,(r.lessonCount||0)+Number(b.getAttribute('data-step')));$('lc').textContent=r.lessonCount}})}
 function saveEdit(){var r=state.editing;if(!r)return;r.studentName=(r.studentName||'').trim()||'未填写姓名';var i=-1;state.records.forEach(function(x,n){if(x.id===r.id)i=n});if(i>=0)state.records[i]=r;else state.records.push(r);save();renderList();closeEdit();toast(i>=0?'已保存修改':'已新增一条登记')}
@@ -217,7 +219,7 @@ function recordsFrom(p){var map=layoutOf(p.header);var out=[];
  p.rows.forEach(function(row,idx){var v=function(f){var i=map[f];if(i==null||!row[i])return '';return String(row[i].text||'').trim()};
   var nm=v('name'),dt=v('date'),fe=v('fee');if(!nm&&!dt&&!fe)return;
   var d=parseDate(dt)||new Date();
-  out.push({id:uid(),serial:Number(v('serial'))||idx+1,studentName:nm,gender:OPT.gender.indexOf(v('gender'))>=0?v('gender'):'男',feeAmount:Number(String(v('fee')).replace(/,/g,''))||0,lessonCount:Number(v('lessons'))||0,adultChild:OPT.adultChild.indexOf(v('adultChild'))>=0?v('adultChild'):'儿童',courseType:OPT.courseType.indexOf(v('courseType'))>=0?v('courseType'):'班课',status:OPT.status.indexOf(v('status'))>=0?v('status'):'新生',paymentDate:d.toISOString(),paymentMethod:v('method'),sport:OPT.sport.indexOf(v('sport'))>=0?v('sport'):'羽毛球',campus:v('campus'),channel:v('channel'),notes:v('notes'),refundAmount:Number(String(v('refund')).replace(/,/g,''))||0})
+  out.push({id:uid(),serial:toNum(v('serial'))||idx+1,studentName:nm,gender:OPT.gender.indexOf(v('gender'))>=0?v('gender'):'男',feeAmount:toNum(v('fee')),lessonCount:toNum(v('lessons')),adultChild:OPT.adultChild.indexOf(v('adultChild'))>=0?v('adultChild'):'儿童',courseType:OPT.courseType.indexOf(v('courseType'))>=0?v('courseType'):'班课',status:OPT.status.indexOf(v('status'))>=0?v('status'):'新生',paymentDate:d.toISOString(),paymentMethod:v('method'),sport:OPT.sport.indexOf(v('sport'))>=0?v('sport'):'羽毛球',campus:v('campus'),channel:v('channel'),notes:v('notes'),refundAmount:toNum(v('refund'))})
  });return out}
 
 function escX(s){return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&apos;')}
@@ -231,6 +233,7 @@ function blankZip(){var zip=new JSZip();var H=['序号','学员姓名','性别',
  return zip}
 
 function exportXlsx(){if(!state.records.length){toast('还没有记录可导出');return}
+ if(!window.JSZip){needZip(exportXlsx);return}
  var prep=state.template&&state.template.b64?JSZip.loadAsync(Uint8Array.from(atob(state.template.b64),function(c){return c.charCodeAt(0)}).buffer).then(parseXlsx):blankZip().generateAsync({type:'blob'}).then(function(b){return b.arrayBuffer()}).then(parseXlsx);
  prep.then(function(p){
   var zip=p.zip,path=p.sheetPath,header=p.header,map=layoutOf(header);
@@ -238,10 +241,13 @@ function exportXlsx(){if(!state.records.length){toast('还没有记录可导出'
    var si=original.indexOf('<sheetData>'),ei=original.indexOf('</sheetData>');
    if(si<0||ei<0)throw new Error('工作表结构异常');
    var inner=original.slice(si+11,ei);var hm=inner.match(/<row\b[^>]*>[\s\S]*?<\/row>|<row\b[^>]*\/>/);var head=hm?hm[0]:'<row r="1"/>';
+   var styleOf={};
+   var rws=inner.match(/<row\b[^>]*r="(\d+)"[^>]*>[\s\S]*?<\/row>/g)||[];
+   for(var ri=0;ri<rws.length;ri++){var rm=/<row\b[^>]*r="(\d+)"/.exec(rws[ri]);if(rm&&Number(rm[1])>=2){var cs=rws[ri].match(/<c\b[^>]*>/g)||[];for(var ci=0;ci<cs.length;ci++){var rf=/\br="([A-Z]+)\d+"/.exec(cs[ci]);var sm=/(?:^|\s)s="(\d+)"/.exec(cs[ci]);if(rf&&sm)styleOf[colIndex(rf[1])]=sm[1]}break}}
    var ordered=state.records.slice().sort(function(a,b){var d=new Date(a.paymentDate)-new Date(b.paymentDate);return d!==0?d:(a.serial||0)-(b.serial||0)});
    var rows=ordered.map(function(r,i){var rn=i+2;var vals={};var put=function(f,v,isNum){var idx=map[f];if(idx!=null)vals[idx]={t:v,n:isNum}};
     put('serial',String(r.serial),1);put('name',r.studentName,0);put('gender',r.gender,0);put('fee',String(r.feeAmount),1);put('lessons',String(r.lessonCount),1);put('adultChild',r.adultChild,0);put('courseType',r.courseType,0);put('status',r.status,0);put('date',String(isoToSerial(r.paymentDate)),1);put('method',r.paymentMethod||'',0);put('sport',r.sport,0);put('campus',r.campus||'',0);put('channel',r.channel||'',0);put('notes',r.notes||'',0);if(map.refund!=null)put('refund',String(r.refundAmount||0),1);
-    var x='<row r="'+rn+'">';Object.keys(vals).map(Number).sort(function(a,b){return a-b}).forEach(function(c){var v=vals[c],ref=colLetter(c)+rn;if(v.n&&String(v.t).trim()!==''){x+='<c r="'+ref+'"><v>'+escX(v.t)+'</v></c>'}else if(v.t!==''){x+='<c r="'+ref+'" t="inlineStr"><is><t xml:space="preserve">'+escX(v.t)+'</t></is></c>'}});x+='</row>';return x});
+    var x='<row r="'+rn+'">';Object.keys(vals).map(Number).sort(function(a,b){return a-b}).forEach(function(c){var v=vals[c],ref=colLetter(c)+rn;var st=styleOf[c]!=null?' s="'+styleOf[c]+'"':'';if(v.n&&String(v.t).trim()!==''){x+='<c r="'+ref+'"'+st+'><v>'+escX(v.t)+'</v></c>'}else if(v.t!==''){x+='<c r="'+ref+'"'+st+' t="inlineStr"><is><t xml:space="preserve">'+escX(v.t)+'</t></is></c>'}});x+='</row>';return x});
    var maxCol=header.length-1;Object.keys(map).forEach(function(k){if(map[k]>maxCol)maxCol=map[k]});
    var dim='A1:'+colLetter(maxCol)+Math.max(2,rows.length+1);
    var out=original.slice(0,si+11)+head+rows.join('')+original.slice(ei);
@@ -271,16 +277,18 @@ function bind(){
  $('menuBtn').onclick=function(){$('templateState').textContent=state.template?(state.template.name||'已导入'):'未导入';$('clearTplRow').classList.toggle('hide',!state.template);$('menuMask').classList.add('on')};
  $('menuClose').onclick=function(){$('menuMask').classList.remove('on')};
  $('menuMask').onclick=function(e){if(e.target===$('menuMask'))$('menuMask').classList.remove('on')};
- $('importBtn').onclick=function(){$('fileInput').click()};
+ $('importBtn').onclick=function(){if(!window.JSZip){needZip(function(){$('fileInput').click()});return}$('fileInput').click()};
  $('exportXlsxBtn').onclick=function(){exportXlsx();$('menuMask').classList.remove('on')};
  $('exportCsvBtn').onclick=function(){exportCsv();$('menuMask').classList.remove('on')};
  $('clearTplBtn').onclick=function(){state.template=null;localStorage.removeItem(LS_T);$('clearTplRow').classList.add('hide');$('templateState').textContent='未导入';toast('已解除导出模板，之后导出用标准 15 列')};
  $('searchInput').oninput=function(){state.search=this.value;$('clearSearch').classList.toggle('hide',!state.search);renderList()};
  $('clearSearch').onclick=function(){state.search='';$('searchInput').value='';$('clearSearch').classList.add('hide');renderList()};
  $('fileInput').onchange=function(){var f=this.files[0];this.value='';if(!f)return;
-  f.arrayBuffer().then(function(buf){return parseXlsx(buf).then(function(p){var imported=recordsFrom(p);if(!imported.length){toast('这张表里没读到数据（第 1 行表头、第 2 行起是记录）');return}
+  if(!window.JSZip){needZip(function(){toast('组件刚加载完，请再选一次文件')});return}
+  f.arrayBuffer().then(function(buf){return parseXlsx(buf).then(function(p){var imported=recordsFrom(p);
    var bytes=new Uint8Array(buf),bin='',ch=0x8000;for(var i=0;i<bytes.length;i+=ch){bin+=String.fromCharCode.apply(null,bytes.subarray(i,i+ch))}
    saveTpl(f.name,btoa(bin));
+   if(!imported.length){toast('已把这张表的表头存成导出模板（表里暂无数据，可直接开始登记）');$('menuMask').classList.remove('on');renderList();return}
    if(!state.records.length){state.records=imported.map(function(r,i){r.serial=i+1;return r});save();renderList();toast('已导入 '+imported.length+' 条记录，原表已保存为导出模板');$('menuMask').classList.remove('on');return}
    var rep=confirm('当前已有 '+state.records.length+' 条记录。\n\n确定＝替换为导入的表；取消＝追加到现有记录');
    if(rep){state.records=imported.map(function(r,i){r.serial=i+1;return r})}else{var base=state.records.length;imported.forEach(function(r,i){r.serial=base+i+1});state.records=state.records.concat(imported)}
