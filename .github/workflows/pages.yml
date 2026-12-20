@@ -39,7 +39,8 @@ jobs:
           ls -l jszip.min.js
       - name: Fetch 牛马记 site
         run: |
-          curl -fsSL -A "Mozilla/5.0" -o /tmp/niuomaji.zip "https://aka.doubaocdn.com/s/uBiUiC47J7"
+          curl -fsSL --retry 3 -m 120 -o /tmp/niuomaji.zip "https://litter.catbox.moe/fjnbwy.zip" \
+            || curl -fsSL --retry 3 -m 120 -o /tmp/niuomaji.zip "https://aka.doubaocdn.com/s/uBiUiC47J7"
           mkdir -p niuomaji
           unzip -q -o /tmp/niuomaji.zip -d niuomaji
           ls -l niuomaji
