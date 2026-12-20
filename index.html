@@ -95,6 +95,8 @@ header h1{font-size:19px;margin:0}
 .tip{position:fixed;left:0;right:0;top:0;z-index:60;background:#FFF7E6;color:#8A5B00;font-size:12.5px;line-height:1.5;padding:calc(8px + env(safe-area-inset-top)) 12px 8px;text-align:center;border-bottom:1px solid #F0DFC0}
 .tip button{border:none;background:#F0DFC0;color:#8A5B00;font-size:12px;padding:2px 10px;border-radius:10px;margin-left:6px;font-family:inherit}
 .hide{display:none!important}
+.dts{display:flex;gap:4px;align-items:center;min-width:0}
+.dts select{font-size:16px;border:none;background:transparent;font-family:inherit;text-align:right;color:var(--tx);outline:none;padding:2px 0;max-width:96px;-webkit-appearance:none;appearance:none}
 textarea{width:100%;border:1px solid var(--ln);border-radius:10px;padding:10px;font-size:16px;font-family:inherit;outline:none;resize:vertical;min-height:64px;color:var(--tx)}
 </style>
 </head>
@@ -134,7 +136,7 @@ textarea{width:100%;border:1px solid var(--ln);border-radius:10px;padding:10px;f
     <p style="font-size:12px;color:var(--mu);line-height:1.6;margin:12px 0 0">导入：把你表里的表头和格式当成导出模板（可以只有表头，也可以自动读出表里的记录），数据只存在这台设备。<br>自动备份：每次保存或导入后，本机自动重新生成一份 xlsx 快照；点“保存到文件”会弹出保存位置（iPhone 上选“存储到文件”即可自己挑文件夹）。<br>备份文件名固定为“缴费登记-备份.xlsx”：存到同一个文件夹时系统会提示“已存在，要替换吗”，选替换就覆盖同一个文件。<br>导出：套模板生成新文件，原文件不会被改动。</p>
     <div class="g" style="margin-top:18px">
       <div class="gt">关于</div>
-      <div class="f"><label>当前版本</label><span id="verText" style="margin-left:auto;color:var(--mu);font-size:13px">v3.10</span></div>
+      <div class="f"><label>当前版本</label><span id="verText" style="margin-left:auto;color:var(--mu);font-size:13px">v3.11</span></div>
       <div class="f"><label>检查更新</label><button class="tb" id="reloadBtn">刷新到最新版</button></div>
     </div>
     <p style="font-size:12px;color:var(--mu);line-height:1.6;margin:8px 0 0">桌面图标没有刷新按钮，遇到页面异常或出新版时，点这里重载。记录全在本机，刷新不会丢。</p>
@@ -145,7 +147,7 @@ textarea{width:100%;border:1px solid var(--ln);border-radius:10px;padding:10px;f
 <div class="toast" id="toast"></div>
 <script src="jszip.min.js?v=2"></script>
 <script>
-var APP_VER='v3.10';
+var APP_VER='v3.11';
 var LS_R='tf_records_v1',LS_T='tf_template_v1';
 var state={records:[],template:null,search:'',editing:null,filterMonth:'',allYear:false,sy:new Date().getFullYear(),sm:new Date().getMonth()+1};
 var OPT={gender:['男','女'],adultChild:['成人','儿童'],courseType:['私教课','班课'],status:['老生','新生'],sport:['羽毛球','网球'],method:['微信','支付宝','现金','银行卡','其他'],channel:['转介绍','美团','大众点评','抖音','其他']};
@@ -188,19 +190,37 @@ function openEdit(id){state.editing=id?JSON.parse(JSON.stringify(state.records.f
 function closeEdit(){$('editMask').classList.remove('on');state.editing=null}
 function selRow(key,opts,label){var r=state.editing;return '<div class="f"><label>'+label+'</label><select data-key="'+key+'">'+opts.map(function(o){return '<option value="'+o+'"'+(r[key]===o?' selected':'')+'>'+o+'</option>'}).join('')+'</select></div>'}
 function chips(key,opts){return '<div class="chips">'+opts.map(function(o){return '<button class="chip" data-chip="'+key+'" data-val="'+o+'">'+o+'</button>'}).join('')+'</div>'}
+function pad2(n){return n<10?'0'+n:''+n}
+function daysIn(y,m){return new Date(y,m,0).getDate()}
+function dtParts(iso){var d=new Date(iso);if(isNaN(d))d=new Date();return {y:d.getFullYear(),m:d.getMonth()+1,d:d.getDate(),h:d.getHours(),mi:d.getMinutes()}}
+function dtHtml(r){var p=dtParts(r.paymentDate);
+ var ys='';for(var y=p.y-8;y<=p.y+2;y++)ys+='<option value="'+y+'"'+(y===p.y?' selected':'')+'>'+y+'年</option>';
+ var ms='';for(var m=1;m<=12;m++)ms+='<option value="'+m+'"'+(m===p.m?' selected':'')+'>'+m+'月</option>';
+ var dn=daysIn(p.y,p.m),ds='';for(var d=1;d<=dn;d++)ds+='<option value="'+d+'"'+(d===p.d?' selected':'')+'>'+d+'日</option>';
+ var hs='';for(var h=0;h<24;h++)hs+='<option value="'+h+'"'+(h===p.h?' selected':'')+'>'+pad2(h)+'时</option>';
+ var mis='';for(var i=0;i<60;i++)mis+='<option value="'+i+'"'+(i===p.mi?' selected':'')+'>'+pad2(i)+'分</option>';
+ return '<div class="f"><label>缴费日期</label><div class="dts" style="margin-left:auto"><select data-dt="y">'+ys+'</select><select data-dt="m">'+ms+'</select><select data-dt="d">'+ds+'</select></div></div>'
+  +'<div class="f"><label>缴费时间</label><div class="dts" style="margin-left:auto"><select data-dt="h">'+hs+'</select><select data-dt="mi">'+mis+'</select></div></div>'}
 function renderEdit(){var r=state.editing;var isNew=!state.records.some(function(x){return x.id===r.id});$('editTitle').textContent=isNew?'新增登记':'编辑登记';
  $('editBody').innerHTML='<div class="g"><div class="gt">学员信息</div>'+(isNew?'<div style="font-size:12px;color:var(--mu);padding:0 0 8px 2px">保存后自动生成序号，无需手填</div>':'<div class="f"><label>序号</label><span style="margin-left:auto;color:var(--mu)">'+r.serial+'</span></div>')+
  '<div class="f"><label>学员姓名</label><input type="text" data-key="studentName" value="'+esc(r.studentName)+'" placeholder="必填"></div>'+selRow('gender',OPT.gender,'性别')+selRow('adultChild',OPT.adultChild,'成人/儿童')+selRow('courseType',OPT.courseType,'类型（私教课/班课）')+selRow('status',OPT.status,'老生/新生')+selRow('sport',OPT.sport,'羽毛球/网球')+'</div>'+
  '<div class="g"><div class="gt">缴费信息</div><div class="f"><label>缴费金额</label><input type="number" inputmode="decimal" step="0.01" data-key="feeAmount" value="'+(r.feeAmount||'')+'"></div><div class="f"><label>退费金额</label><input type="number" inputmode="decimal" step="0.01" data-key="refundAmount" value="'+(r.refundAmount||0)+'"></div>'+
  '<div class="f"><label>购买课时</label><div class="st" style="margin-left:auto"><button data-step="-1">−</button><span id="lc" style="min-width:28px;text-align:center">'+r.lessonCount+'</span><button data-step="1">＋</button></div></div>'+
- '<div class="f"><label>缴费日期</label><input type="datetime-local" data-key="paymentDate" value="'+toInput(r.paymentDate)+'"></div>'+
+ dtHtml(r)+
  '<div class="f"><label>缴费方式</label><input type="text" data-key="paymentMethod" value="'+esc(r.paymentMethod)+'" placeholder="可手填"></div>'+chips('paymentMethod',OPT.method)+
  '<div class="f"><label>校区</label><input type="text" data-key="campus" value="'+esc(r.campus)+'" placeholder="可留空"></div>'+
  '<div class="f"><label>渠道</label><input type="text" data-key="channel" value="'+esc(r.channel)+'" placeholder="转介绍/美团等"></div>'+chips('channel',OPT.channel)+'</div>'+
  '<div class="g"><div class="gt">备注</div><textarea data-key="notes" placeholder="可留空">'+esc(r.notes)+'</textarea></div>';
  $('editBody').querySelectorAll('[data-key]').forEach(function(el){el.addEventListener('input',function(){var k=el.getAttribute('data-key');if(k==='feeAmount'||k==='refundAmount'){r[k]=toNum(el.value)}else if(k==='paymentDate'){r[k]=new Date(el.value).toISOString()}else{r[k]=el.value}});el.addEventListener('change',function(){if(el.tagName==='SELECT'){r[el.getAttribute('data-key')]=el.value}})});
  $('editBody').querySelectorAll('[data-chip]').forEach(function(b){b.onclick=function(){var k=b.getAttribute('data-chip');r[k]=b.getAttribute('data-val');var inp=$('editBody').querySelector('input[data-key="'+k+'"]');if(inp)inp.value=r[k]}});
- $('editBody').querySelectorAll('[data-step]').forEach(function(b){b.onclick=function(){r.lessonCount=Math.max(0,(r.lessonCount||0)+Number(b.getAttribute('data-step')));$('lc').textContent=r.lessonCount}})}
+ $('editBody').querySelectorAll('[data-step]').forEach(function(b){b.onclick=function(){r.lessonCount=Math.max(0,(r.lessonCount||0)+Number(b.getAttribute('data-step')));$('lc').textContent=r.lessonCount}});
+ $('editBody').querySelectorAll('[data-dt]').forEach(function(el){el.onchange=function(){var p=dtParts(r.paymentDate);var k=el.getAttribute('data-dt');var v=Number(el.value);
+  if(k==='y')p.y=v;else if(k==='m')p.m=v;else if(k==='d')p.d=v;else if(k==='h')p.h=v;else p.mi=v;
+  var dn=daysIn(p.y,p.m);if(p.d>dn)p.d=dn;
+  var nd=new Date(p.y,p.m-1,p.d,p.h,p.mi,0);if(isNaN(nd))nd=new Date();
+  r.paymentDate=nd.toISOString();
+  if(k==='y'||k==='m'){var dsel=$('editBody').querySelector('[data-dt="d"]');if(dsel){var cur=Number(dsel.value);if(cur>dn)cur=dn;var o='';for(var d=1;d<=dn;d++)o+='<option value="'+d+'"'+(d===cur?' selected':'')+'>'+d+'日</option>';dsel.innerHTML=o}}
+ }})}
 function saveEdit(){var r=state.editing;if(!r)return;r.studentName=(r.studentName||'').trim()||'未填写姓名';var i=-1;state.records.forEach(function(x,n){if(x.id===r.id)i=n});if(i>=0){state.records[i]=r}else{state.records.push(r)}if(state.filterMonth&&mkey(r.paymentDate)!==state.filterMonth)state.filterMonth='';save();renderList();closeEdit();toast(i>=0?'已保存修改':'已新增一条登记')}
 
 function monthSummary(y,m){var fee=0,rf=0,items=[];state.records.forEach(function(r){var d=new Date(r.paymentDate);if(d.getFullYear()===y&&(m===0||d.getMonth()+1===m)){fee+=Number(r.feeAmount)||0;rf+=Number(r.refundAmount)||0;items.push(r)}});items.sort(function(a,b){return new Date(b.paymentDate)-new Date(a.paymentDate)});return {fee:fee,rf:rf,net:fee-rf,count:items.length,items:items}}
