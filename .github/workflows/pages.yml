@@ -6,7 +6,7 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: read
+  contents: write
   pages: write
   id-token: write
 
@@ -22,6 +22,16 @@ jobs:
       url: ${{ steps.dep.outputs.page_url }}
     steps:
       - uses: actions/checkout@v4
+      - name: Patch index.html
+        run: python3 .github/scripts/patch_delete.py
+      - name: Commit patched index.html
+        run: |
+          if git diff --quiet -- index.html; then echo "index.html 无变化，跳过提交"; exit 0; fi
+          git config user.name "doubao-bot"
+          git config user.email "doubao-bot@users.noreply.github.com"
+          git add index.html
+          git commit -m "网页版：编辑页支持删除单条记录（自动生成）"
+          git push
       - uses: actions/setup-python@v5
         with:
           python-version: '3.11'
