@@ -147,7 +147,7 @@ textarea{width:100%;border:1px solid var(--ln);border-radius:10px;padding:10px;f
 <div class="toast" id="toast"></div>
 <script src="jszip.min.js?v=2"></script>
 <script>
-var APP_VER='v3.12';
+var APP_VER='v3.13';
 var LS_R='tf_records_v1',LS_T='tf_template_v1';
 var state={records:[],template:null,search:'',editing:null,filterMonth:'',allYear:false,sy:new Date().getFullYear(),sm:new Date().getMonth()+1};
 var OPT={gender:['男','女'],adultChild:['成人','儿童'],courseType:['私教课','班课'],status:['老生','新生'],sport:['羽毛球','网球'],method:['微信','支付宝','现金','银行卡','其他'],channel:['转介绍','美团','大众点评','抖音','其他']};
@@ -187,6 +187,7 @@ function renderList(){renderMonBar();var w=$('listWrap');var l=visible();$('stat
 function nextSerial(){return state.records.reduce(function(m,r){return Math.max(m,Number(r.serial)||0)},0)+1}
 function blank(){return {id:uid(),serial:nextSerial(),studentName:'',gender:'男',feeAmount:0,lessonCount:0,adultChild:'儿童',courseType:'班课',status:'新生',paymentDate:new Date().toISOString(),paymentMethod:'',sport:'羽毛球',campus:'',channel:'',notes:'',refundAmount:0}}
 function openEdit(id){state.editing=id?JSON.parse(JSON.stringify(state.records.filter(function(r){return r.id===id})[0])):blank();renderEdit();$('editMask').classList.add('on')}
+function deleteRecord(id){var r=state.records.filter(function(x){return x.id===id})[0];if(!r)return;if(!confirm('删除「'+(r.studentName||'未填写姓名')+'」这条记录？删除后不能恢复。'))return;state.records=state.records.filter(function(x){return x.id!==id});if(state.filterMonth&&!state.records.some(function(x){return mkey(x.paymentDate)===state.filterMonth}))state.filterMonth='';save();renderList();closeEdit();toast('已删除一条记录')}
 function closeEdit(){$('editMask').classList.remove('on');state.editing=null}
 function selRow(key,opts,label){var r=state.editing;return '<div class="f"><label>'+label+'</label><select data-key="'+key+'">'+opts.map(function(o){return '<option value="'+o+'"'+(r[key]===o?' selected':'')+'>'+o+'</option>'}).join('')+'</select></div>'}
 function chips(key,opts){return '<div class="chips">'+opts.map(function(o){return '<button class="chip" data-chip="'+key+'" data-val="'+o+'">'+o+'</button>'}).join('')+'</div>'}
@@ -211,7 +212,7 @@ function renderEdit(){var r=state.editing;var isNew=!state.records.some(function
  '<div class="f"><label>缴费方式</label><input type="text" data-key="paymentMethod" value="'+esc(r.paymentMethod)+'" placeholder="可手填"></div>'+chips('paymentMethod',OPT.method)+
  '<div class="f"><label>校区</label><input type="text" data-key="campus" value="'+esc(r.campus)+'" placeholder="可留空"></div>'+
  '<div class="f"><label>渠道</label><input type="text" data-key="channel" value="'+esc(r.channel)+'" placeholder="转介绍/美团等"></div>'+chips('channel',OPT.channel)+'</div>'+
- '<div class="g"><div class="gt">备注</div><textarea data-key="notes" placeholder="可留空">'+esc(r.notes)+'</textarea></div>';
+ '<div class="g"><div class="gt">备注</div><textarea data-key="notes" placeholder="可留空">'+esc(r.notes)+'</textarea></div>'+(isNew?'':'<div class="g"><button id="rowDelete" style="width:100%;padding:13px;border-radius:12px;border:1px solid #FFD9D9;background:#FFF6F6;color:#D92D20;font-weight:600;font-size:15px;font-family:inherit">删除这条记录</button><div style="font-size:12px;color:var(--mu);text-align:center;margin-top:8px">删除后不能恢复，重要数据请先导出备份</div></div>');
  $('editBody').querySelectorAll('[data-key]').forEach(function(el){el.addEventListener('input',function(){var k=el.getAttribute('data-key');if(k==='feeAmount'||k==='refundAmount'){r[k]=toNum(el.value)}else if(k==='paymentDate'){r[k]=new Date(el.value).toISOString()}else{r[k]=el.value}});el.addEventListener('change',function(){if(el.tagName==='SELECT'){r[el.getAttribute('data-key')]=el.value}})});
  $('editBody').querySelectorAll('[data-chip]').forEach(function(b){b.onclick=function(){var k=b.getAttribute('data-chip');r[k]=b.getAttribute('data-val');var inp=$('editBody').querySelector('input[data-key="'+k+'"]');if(inp)inp.value=r[k]}});
  $('editBody').querySelectorAll('[data-step]').forEach(function(b){b.onclick=function(){r.lessonCount=Math.max(0,(r.lessonCount||0)+Number(b.getAttribute('data-step')));$('lc').textContent=r.lessonCount}});
@@ -221,7 +222,8 @@ function renderEdit(){var r=state.editing;var isNew=!state.records.some(function
   var nd=new Date(p.y,p.m-1,p.d,p.h,p.mi,0);if(isNaN(nd))nd=new Date();
   r.paymentDate=nd.toISOString();
   if(k==='y'||k==='m'){var dsel=$('editBody').querySelector('[data-dt="d"]');if(dsel){var cur=Number(dsel.value);if(cur>dn)cur=dn;var o='';for(var d=1;d<=dn;d++)o+='<option value="'+d+'"'+(d===cur?' selected':'')+'>'+d+'日</option>';dsel.innerHTML=o}}
- }})}
+ }})
+ var db=$('rowDelete');if(db)db.onclick=function(){deleteRecord(r.id)}}
 function saveEdit(){var r=state.editing;if(!r)return;r.studentName=(r.studentName||'').trim()||'未填写姓名';var i=-1;state.records.forEach(function(x,n){if(x.id===r.id)i=n});if(i>=0){state.records[i]=r}else{state.records.push(r)}if(state.filterMonth&&mkey(r.paymentDate)!==state.filterMonth)state.filterMonth='';save();renderList();closeEdit();toast(i>=0?'已保存修改':'已新增一条登记')}
 
 function monthSummary(y,m){var fee=0,rf=0,items=[];state.records.forEach(function(r){var d=new Date(r.paymentDate);if(d.getFullYear()===y&&(m===0||d.getMonth()+1===m)){fee+=Number(r.feeAmount)||0;rf+=Number(r.refundAmount)||0;items.push(r)}});items.sort(function(a,b){return new Date(b.paymentDate)-new Date(a.paymentDate)});return {fee:fee,rf:rf,net:fee-rf,count:items.length,items:items}}
