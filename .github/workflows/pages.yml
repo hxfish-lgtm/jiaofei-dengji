@@ -47,16 +47,6 @@ jobs:
           tar -xzf /tmp/jszip.tgz -C /tmp
           cp /tmp/package/dist/jszip.min.js ./jszip.min.js
           ls -l jszip.min.js
-      - name: Fetch 牛马记 site
-        run: |
-          curl -fsSL --retry 3 -m 120 -o /tmp/niuomaji.zip "https://aka.doubaocdn.com/s/JshwG9PfsG" \
-            || curl -fsSL --retry 3 -m 120 -o /tmp/niuomaji.zip "https://aka.doubaocdn.com/s/uBiUiC47J7"
-          rm -rf niuomaji && mkdir -p niuomaji
-          unzip -q -o /tmp/niuomaji.zip -d niuomaji
-          test -f niuomaji/index.html
-          grep -q 'btnWebUpdate' niuomaji/index.html
-          grep -q 'niuomaji-v2' niuomaji/sw.js
-          ls -l niuomaji
       - uses: actions/configure-pages@v5
         with:
           enablement: true
